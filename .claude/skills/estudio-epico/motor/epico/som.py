@@ -25,19 +25,19 @@ def _fim(c, w): return next((pl.f0 + pl.filme(w) + c.ini for pl in c.planos if p
 def efeitos(f, M, avisa=None):
     for ci, c in enumerate(f.cenas):
         g = g_("fx", ci); solo = c.mat_chao; solo = {"asfalto": "concreto", "calcada": "concreto", "azulejo": "concreto", "rocha": "concreto"}.get(solo, solo); k = 0
-        def toca(x, w, p, v, nome, canal="efeitos", seco=False):
+        def toca(x, w, p, v, nome, canal="efeitos", seco=False, g=1.0):   # g: gigante se ouve de longe
             q = _onde(c, w, p)
             if q is None: return
-            t, pan, di, d = q; x = passa(x, None, max(1500, 15000 - 420 * (d - 12))) if d > 12 and not seco else x; M.poe(canal, x, t, v * di, pan, nome)
+            t, pan, di, d = q; d = d / g; di = 1 / (1 + max(0, d - 4) / 11); x = passa(x, None, max(1500, 15000 - 420 * (d - 12))) if d > 12 and not seco else x; M.poe(canal, x, t, v * di, pan, nome)
         for G_ in c.golpes:
-            k += 1; fo = G_["forca"]; lam = "corte" in G_["nome"] or "espada" in G_["nome"]; x = som("lamina", k % 3) if lam else som("sopro", round(fo), k % 4); toca(x, G_["t"] - len(x) / SR * .55, G_["p"], .16 + .016 * fo, "sopro")
-            if G_["fx"]: toca(som("soco", round(fo * 2) / 2, k % 5), G_["t"], G_["p"], .34 + .05 * fo, f"golpe {fo:g}"); (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .55, "choque de metal"), toca(som("explosao", 1.6, k % 3), G_["t"], G_["p"], .45, "")) if G_["de"].esc > 2.5 else None; (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .25, "metal") if lam else None)
-            if G_["fx"] and fo >= 8: toca(som("grave", 1.6), G_["t"], G_["p"], .5, "grave")
+            k += 1; fo = G_["forca"]; gg = 3.5 if G_["de"].esc > 2.5 else 1.0; lam = "corte" in G_["nome"] or "espada" in G_["nome"]; x = som("lamina", k % 3) if lam else som("sopro", round(fo), k % 4); toca(x, G_["t"] - len(x) / SR * .55, G_["p"], .16 + .016 * fo, "sopro", g=gg)
+            if G_["fx"]: toca(som("soco", round(fo * 2) / 2, k % 5), G_["t"], G_["p"], .34 + .05 * fo, f"golpe {fo:g}", g=gg); (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .60, "choque de metal", g=gg), toca(som("explosao", 1.6, k % 3), G_["t"], G_["p"], .60, "", g=gg)) if G_["de"].esc > 2.5 else None; (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .25, "metal", g=gg) if lam else None)
+            if G_["fx"] and fo >= 8: toca(som("grave", 1.6), G_["t"], G_["p"], .5, "grave", g=gg)
         for a in c.atores:
             pe = max(.4, min(2.0, a.esc ** 1.5)); gig = a.esc > 2.5; arr = -9
             for t, tipo, fo in a.marcas:
                 k += 1; p = a.pos(t) if t >= 0 else a.pos(0); chao = p[2] - c.chao < .4; so = "madeira" if not chao and solo != "metal" and c.grv else solo
-                if gig and tipo in ("passo", "pouso", "tombo"): fz = dict(passo=.30, pouso=.75, tombo=.70)[tipo]; toca(som("grave", 1.0 if tipo == "passo" else 1.8), t, p, fz, "passo de gigante" if tipo == "passo" else "gigante no chão"); toca(som("metal", 5, k % 3), t, p, fz * .30, ""); (toca(som("explosao", 1.6, k % 3), t, p, .5, "") if tipo != "passo" else None); continue
+                if gig and tipo in ("passo", "pouso", "tombo"): fz = dict(passo=.30, pouso=.75, tombo=.70)[tipo]; toca(som("grave", 1.0 if tipo == "passo" else 1.8), t, p, fz, "passo de gigante" if tipo == "passo" else "gigante no chão", g=3.0); toca(som("metal", 5, k % 3), t, p, fz * .30, "", g=3.0); (toca(som("explosao", 1.6, k % 3), t, p, .5, "", g=3.0) if tipo != "passo" else None); continue
                 if tipo == "passo": toca(som("passo", so if so in ("grama", "areia", "neve", "terra", "metal", "madeira") else "concreto", k % 6), t, p, (.13 + .05 * min(2, fo)) * pe, "")
                 elif tipo == "pouso": toca(som("pouso", 1, k % 3), t, p, .30 + .14 * min(2, fo), "pouso")
                 elif tipo == "tombo": toca(som("tombo", 1, k % 3), t, p, .55, "tombo")
@@ -47,7 +47,7 @@ def efeitos(f, M, avisa=None):
                 elif tipo == "arrasta" and t - arr > .3: arr = t; toca(passa(branco(.45, k), 300, 3000) * np.sin(PI * np.linspace(0, 1, int(.45 * SR))) * .3, t, p, .3, "")
         for t, nome, p, x in c.fx.sons:
             k += 1; e = (_fim(c, t + x) or 1e9) - (_fim(c, t) or 0) if nome in ("aura", "feixe", "portal", "raio") else 0; e = e if 0 < e < 60 else x
-            if nome == "explosao": toca(som("explosao", round(x, 1), k % 3), t, p, .95, "explosão")
+            if nome == "explosao": toca(som("explosao", round(x, 1), k % 3), t, p, lim(.30 + .27 * x, .35, 1.25), "explosão", g=max(1.0, x / 2))   # pequena soa pequena, enorme se ouve de longe
             elif nome == "trovao": toca(som("trovao", k % 3), t, p, .8, "trovão")
             elif nome in ("aura", "feixe", "portal"): toca(SONS[nome](max(.3, e), k) / 1.6, t, p, dict(aura=.34, feixe=.62, portal=.42)[nome], nome)
             elif nome in SONS: toca(som(nome), t, p, .5, nome)
@@ -78,7 +78,7 @@ def efeitos(f, M, avisa=None):
             for pl in c.planos:
                 n = int(pl.dur * SR); u = np.arange(0, pl.dur + .02, .02); W_ = np.interp(u, pl.T, pl.W); q = [(lambda C, p: (np.linalg.norm(p - C.p), float((p - C.p) @ C.R[:, 0])))(c.camera(pl, min(a, pl.dur)), v.quadro(b)[1]) for a, b in zip(u, W_)]; d = np.array([a for a, _ in q]); la = np.array([b for _, b in q]) / np.maximum(d, .5); t = np.arange(n) / SR; w = np.interp(t, u, W_); on = ((w >= v.t0) & (w < v.t1)).astype(float)
                 if not on.any(): continue
-                dw = np.gradient(np.convolve(np.pad(d, 2, "edge"), np.ones(5) / 5, "valid"), .02); w2 = w[0] + np.cumsum(np.gradient(w) * (1 - np.interp(t, u, np.clip(dw, -40, 40)) / 340)); x = ronco(v, w2, SR) * on * np.interp(t, u, 1 / (1 + np.maximum(0, d - 3) / 9)); f_ = min(len(x) // 2, int(.02 * SR)); x[:f_] *= np.linspace(0, 1, f_); x[-f_:] *= np.linspace(1, 0, f_); pn = (np.clip(np.interp(t, u, la) * .8, -.8, .8) + 1) * PI / 4; M.poe("efeitos", np.stack([x * np.cos(pn), x * np.sin(pn)]) * 1.3, pl.f0 + c.ini, .16 if v.k["som"] == "moto" else .07, 0, v.nome)
+                dw = np.gradient(np.convolve(np.pad(d, 2, "edge"), np.ones(5) / 5, "valid"), .02); w2 = w[0] + np.cumsum(np.gradient(w) * (1 - np.interp(t, u, np.clip(dw, -40, 40)) / 340)); x = ronco(v, w2, SR) * on * np.interp(t, u, 1 / (1 + np.maximum(0, d - 3) / 9)); f_ = min(len(x) // 2, int(.02 * SR)); x[:f_] *= np.linspace(0, 1, f_); x[-f_:] *= np.linspace(1, 0, f_); pn = (np.clip(np.interp(t, u, la) * .8, -.8, .8) + 1) * PI / 4; M.poe("efeitos", np.stack([x * np.cos(pn), x * np.sin(pn)]) * 1.3, pl.f0 + c.ini, .075 if v.k["som"] == "moto" else .05, 0, v.nome)
         # câmera lenta: o som mergulha e volta
         for pl in c.planos:
             for a, b, q in pl.lento:

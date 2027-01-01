@@ -57,4 +57,4 @@ c.plano(c.cam.na_mao(c.cam.fixa((PV[0] - 12, -23, 2.4), (PV[0] + 2, 8, 7), 66)),
 c.funde(.2, .6)
 # ---------- letras e música
 f.prepara(print); F_ = f.cenas[0].filme; f.texto("TITÃ", F_(V_ + .10), 1.5, "titulo", "#ffb52e", y=.20); f.texto("FIM", f.dur - 1.5, 1.5, "titulo", "#ffb52e", y=.22)
-f.musica("batalha", 0, F_(E - .5), .8); f.musica("misterio", F_(E - .5), F_(R_ + .4), .8); f.musica("batalha", F_(R_ + .4), F_(X + 2.4), .95, drop=F_(V_)); f.musica("alegre", F_(X + 2.4), None, .75)
+f.musica("batalha", 0, F_(E - .5), .8); f.musica("misterio", F_(E - .5), F_(R_ + .4), .8); f.musica("batalha", F_(R_ + .4), F_(Z), 1.2, drop=F_(V_)); f.musica("epica", F_(Z), F_(X + 2.4), 1.35, drop=F_(X)); f.musica("alegre", F_(X + 2.4), None, .75)
