@@ -25,8 +25,9 @@ class Personagem:
         if os.path.exists(arq):
             try: z = np.load(arq, allow_pickle=True); m = Malha.__new__(Malha); [setattr(m, a, z[a]) for a in Malha.CAMPOS + ("f",)]; m.g = m.g + (m.g > 0) * g; s.m = m; s.correntes = list(z["cor"]); s.nos = int(z["nos"]); return
             except Exception: pass
+        from . import malha as MM; MM.GROSSO[0] = 1 / f.get("detalhe", 1.0)
         s._tronco(r.get("tronco", {}), r.get("pernas", {})); s._bracos(r.get("tronco", {}), r.get("maos", {})); s._pernas(r.get("pernas", {}), r.get("pes", {})); s._cabeca(); Cabelo(s, f.get("cabelo", {})); [s._extra(e) for e in r.get("extras", [])]
-        m = junta(s.partes); s.m = m; c = np.empty(len(s.correntes), object); c[:] = s.correntes; np.savez(arq, cor=c, nos=s.nos, **{a: getattr(m, a) for a in Malha.CAMPOS + ("f",)}); m.g = m.g + (m.g > 0) * g
+        MM.GROSSO[0] = 1.0; m = junta(s.partes); s.m = m; c = np.empty(len(s.correntes), object); c[:] = s.correntes; np.savez(arq, cor=c, nos=s.nos, **{a: getattr(m, a) for a in Malha.CAMPOS + ("f",)}); m.g = m.g + (m.g > 0) * g
     def por(s, m, grupo): m.g[:] = grupo; s.partes.append(m); return m
     # ---- tronco
     def _aneis(s, fol=0.0, z0=None, z1=None, abre=0.0):

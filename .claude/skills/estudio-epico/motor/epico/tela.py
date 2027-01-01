@@ -77,16 +77,16 @@ class Tela:
                 if max(abs(d @ R[:, 0]), abs(d @ R[:, 2])) > raio + l["r"]: continue
             l["vs"].render()
         return L
-    def quadro(s, t, estado, clima, fx=None, efe=None, q=0, abertura=.5 / 24, foco=None, sub=None):
+    def quadro(s, t, estado, clima, fx=None, efe=None, q=0, abertura=.5 / 24, foco=None, sub=None, rel=None):
         """estado(t) -> (ossos (n,4,4), Cam, luzes [(x,y,z,raio, r,g,b)]). Devolve (H,W,3) uint8."""
-        c = s.c; W, H = s.W, s.H; efe = efe or {}; n = sub or s.sub; c.enable(c.DEPTH_TEST); c.disable(c.BLEND | c.CULL_FACE); sol = norm(clima["sol"]); g = np.random.default_rng(q * 7 + 1); s.fa.use(); s.fa.clear(); K = s._clima(clima, t); cr = np.array(efe.get("crateras") or [[0, 0, 0, 0]], float); nc = len(efe.get("crateras") or [])
+        c = s.c; W, H = s.W, s.H; efe = efe or {}; n = sub or s.sub; c.enable(c.DEPTH_TEST); c.disable(c.BLEND | c.CULL_FACE); sol = norm(clima["sol"]); g = np.random.default_rng(q * 7 + 1); s.fa.use(); s.fa.clear(); rel = t if rel is None else rel; K = s._clima(clima, rel); cr = np.array(efe.get("crateras") or [[0, 0, 0, 0]], float); nc = len(efe.get("crateras") or [])
         for i in range(n):
             ti = t + abertura * ((i + .5) / n - .5) if n > 1 else t; M, cam, lz = estado(ti); s._palheta(M); cam.asp = W / H; dx, dy = ((_halton(i + 1, 2) - .5) * 2 / W, (_halton(i + 1, 3) - .5) * 2 / H) if n > 1 else (0, 0); VP = cam.matriz(dx, dy)
             sj = norm(sol + g.normal(size=3) * clima.get("sol_mole", .005)) if n > 1 else sol; alvo = cam.p + cam.R[:, 1] * min(dist(cam.alvo, cam.p), 30.0); r0 = clima.get("sombra_perto") or lim(dist(cam.alvo, cam.p) * .9 + 3, 5, 22)
             if clima.get("sombras", 1):
                 s.L0 = s._sombra(0, sj, alvo, r0)
                 if i == 0 or not hasattr(s, "L1"): s.L1 = s._sombra(1, sj, cam.p + cam.R[:, 1] * 45, 85.0)
-            s.fg.use(); s.fg.clear(0, 0, 0, 0, depth=1.0); c.disable(c.BLEND); c.enable(c.DEPTH_TEST); s._tex(s.pm, uOssos=s.ossos, uRuido=s.ruido, uImg=s.img); s._u(s.pm, uVP=VP.T, uCam=tuple(cam.p), uT=t, uCrat=cr, uNCrat=nc, uNoite=clima.get("noite", 0.0), uMolhado=clima.get("molhado", 0.0), uSub=i, uNSub=n)
+            s.fg.use(); s.fg.clear(0, 0, 0, 0, depth=1.0); c.disable(c.BLEND); c.enable(c.DEPTH_TEST); s._tex(s.pm, uOssos=s.ossos, uRuido=s.ruido, uImg=s.img); s._u(s.pm, uVP=VP.T, uCam=tuple(cam.p), uT=rel, uCrat=cr, uNCrat=nc, uNoite=clima.get("noite", 0.0), uMolhado=clima.get("molhado", 0.0), uSub=i, uNSub=n)
             tf = math.tan(math.radians(cam.fov) / 2); cone = math.hypot(tf, tf * cam.asp)
             for l in s.lotes:
                 if not l["vis"]: continue
@@ -95,18 +95,18 @@ class Tela:
                     if z < -l["r"] or math.sqrt(max(0., float(d @ d) - z * z)) > max(z, 0) * cone + l["r"] * math.sqrt(1 + cone * cone): continue
                 l["va"].render()
             s.fa.use(); c.disable(c.DEPTH_TEST); c.enable(c.BLEND); c.blend_func = c.ONE, c.ONE; LP = np.array([x[:4] for x in lz] or [[0] * 4], float)[:16]; LC = np.array([[*x[4:7], 0] for x in lz] or [[0] * 4], float)[:16]; inv = np.linalg.inv(VP)
-            s._tex(s.pl, tA=s.A, tN=s.N, tE=s.E, tX=s.X, tD=s.D, tS0=s.S[0][0], tS1=s.S[1][0], uRuido=s.ruido); s._u(s.pl, uInv=inv.T, uVP=VP.T, uL0=s.L0.T, uL1=s.L1.T, uCam=tuple(cam.p), uT=t, uRes=(W, H), uLP=LP, uLC=LC, uNL=min(16, len(lz)), uSub=i, uPeso=1.0 / n, **K); s.q[s.pl].render()
+            s._tex(s.pl, tA=s.A, tN=s.N, tE=s.E, tX=s.X, tD=s.D, tS0=s.S[0][0], tS1=s.S[1][0], uRuido=s.ruido); s._u(s.pl, uInv=inv.T, uVP=VP.T, uL0=s.L0.T, uL1=s.L1.T, uCam=tuple(cam.p), uT=rel, uRes=(W, H), uLP=LP, uLC=LC, uNL=min(16, len(lz)), uSub=i, uPeso=1.0 / n, **K); s.q[s.pl].render()
         c.disable(c.BLEND); M, cam, lz = estado(t); cam.asp = W / H; VP = cam.matriz(); inv = np.linalg.inv(VP); cor_ = s.ac
         if foco: s.f1.use(); s._tex(s.pd, tC=cor_, tD=s.D, uRuido=s.ruido); s._u(s.pd, uInv=inv.T, uCam=tuple(cam.p), uFoco=(float(foco[0]), float(foco[1]), .014, .0016), uAsp=H / W); s.q[s.pd].render(); cor_ = s.t1
         # efeitos
         s.ff.use(); s.ff.clear(); tem = fx is not None and len(fx)
         if tem:
             fx = np.asarray(fx, "f4"); d = (fx[:, :3] - cam.p) @ cam.R[:, 1]; tam = np.maximum(fx[:, 3], fx[:, 4]); fx = fx[d > -tam]; d = d[d > -tam]; o = np.argsort(-d); fx = fx[o][-24000:]; mole = np.isin(fx[:, 11], FX_MOLE)
-            s._tex(s.pf, tD=s.D, uRuido=s.ruido); s._u(s.pf, uVP=VP.T, uInv=inv.T, uDir=tuple(cam.R[:, 0]), uCima=tuple(cam.R[:, 2]), uCam=tuple(cam.p), uT=t, uLP=LP, uLC=LC, uNL=min(16, len(lz)), **K); c.enable(c.BLEND); c.blend_func = c.ONE, c.ONE_MINUS_SRC_ALPHA
+            s._tex(s.pf, tD=s.D, uRuido=s.ruido); s._u(s.pf, uVP=VP.T, uInv=inv.T, uDir=tuple(cam.R[:, 0]), uCima=tuple(cam.R[:, 2]), uCam=tuple(cam.p), uT=rel, uLP=LP, uLC=LC, uNL=min(16, len(lz)), **K); c.enable(c.BLEND); c.blend_func = c.ONE, c.ONE_MINUS_SRC_ALPHA
             for fb, sel in ((s.fm, mole), (s.ff, ~mole)):
                 L = fx[sel]; fb.use()
                 if fb is s.fm: fb.clear()
-                if len(L): s._u(s.pf, uTela=tuple(float(v) for v in fb.size)); s.iv.orphan(s.iv.size); s.iv.write(L.tobytes()); s.vf.render(c.TRIANGLE_STRIP, vertices=4, instances=len(L))
+                if len(L): s._tex(s.pf, tD=s.D, uRuido=s.ruido); s._u(s.pf, uTela=tuple(float(v) for v in fb.size)); s.iv.orphan(s.iv.size); s.iv.write(L.tobytes()); s.vf.render(c.TRIANGLE_STRIP, vertices=4, instances=len(L))
                 if fb is s.fm:
                     c.disable(c.BLEND); s.f2.use(); s._tex(s.pj, tC=cor_, tF=s.m1); s._u(s.pj, uNOnda=0, uAsp=H / W); s.q[s.pj].render(); cor_ = s.t2; c.enable(c.BLEND)
             c.disable(c.BLEND)

@@ -160,6 +160,7 @@ def pontos_quebra(ret, tam, focos=(), s=0):
         D = P[:, None] - P[None]; d = np.sqrt((D ** 2).sum(-1)) + np.eye(len(P)); P = np.clip(P + (D / d[..., None] * np.clip(tam * .35 - d, 0, None)[..., None]).sum(1) * .25, [x0 + 1e-3, y0 + 1e-3], [x1 - 1e-3, y1 - 1e-3])
     return P
 # ---- escultura por campo de distância
+GROSSO = [1.0]   # > 1 = malha mais leve (figurantes)
 class SDF:
     """Junte formas com união suave e peça .malha(h). Cada forma: f(P)->distância, cor, material, peso de osso."""
     def __init__(s, k=.03): s.L = []; s.k = k
@@ -192,6 +193,7 @@ class SDF:
             else: d = -d; h = np.maximum(k - np.abs(a - d), 0) / max(k, 1e-6); D[i] = np.maximum(a, d) + h * h * k * .25
         return D
     def malha(s, h=.012, extra=None, **k):
+        h = h * GROSSO[0]
         pos = [q for q in s.L if q[4] == "+"]; lo = np.min([q[1] for q in pos], 0) - h * 2; hi = np.max([q[2] for q in pos], 0) + h * 2; n = np.ceil((hi - lo) / h).astype(int) + 1; ax = [lo[i] + np.arange(n[i]) * h for i in range(3)]
         campo = s.campo if extra is None else (lambda P: extra(P, s.campo(P)))
         # grosso primeiro, fino só perto da pele
