@@ -84,7 +84,7 @@ class Tela:
             ti = t + abertura * ((i + .5) / n - .5) if n > 1 else t; M, cam, lz = estado(ti); s._palheta(M); cam.asp = W / H; dx, dy = ((_halton(i + 1, 2) - .5) * 2 / W, (_halton(i + 1, 3) - .5) * 2 / H) if n > 1 else (0, 0); VP = cam.matriz(dx, dy)
             sj = norm(sol + g.normal(size=3) * clima.get("sol_mole", .005)) if n > 1 else sol; alvo = cam.p + cam.R[:, 1] * min(dist(cam.alvo, cam.p), 30.0); r0 = clima.get("sombra_perto") or lim(dist(cam.alvo, cam.p) * .9 + 3, 5, 22)
             if clima.get("sombras", 1):
-                s.L0 = s._sombra(0, sj, alvo, r0)
+                if i % 2 == 0: s.L0 = s._sombra(0, sj, alvo, r0)
                 if i == 0 or not hasattr(s, "L1"): s.L1 = s._sombra(1, sj, cam.p + cam.R[:, 1] * 45, 85.0)
             s.fg.use(); s.fg.clear(0, 0, 0, 0, depth=1.0); c.disable(c.BLEND); c.enable(c.DEPTH_TEST); s._tex(s.pm, uOssos=s.ossos, uRuido=s.ruido, uImg=s.img); s._u(s.pm, uVP=VP.T, uCam=tuple(cam.p), uT=rel, uCrat=cr, uNCrat=nc, uNoite=clima.get("noite", 0.0), uMolhado=clima.get("molhado", 0.0), uSub=i, uNSub=n)
             tf = math.tan(math.radians(cam.fov) / 2); cone = math.hypot(tf, tf * cam.asp)

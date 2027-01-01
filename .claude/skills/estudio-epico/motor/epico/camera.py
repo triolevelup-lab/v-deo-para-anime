@@ -34,10 +34,10 @@ class Cams:
         def f(t):
             A, B = _mole(a.cabeca, t), _mole(b.cabeca, t); d = norm(B - A); r = norm(np.cross(d, (0, 0, 1))) * lado; t0 = s.c._t0(t); k = a.h / 1.75; return Cam(A - d * (1.15 / perto - chega * s.c._tf()) * k + r * (.50 if s.asp > 1 else .34) * k + [0, 0, .14 * k], B - r * .10 * k + [0, 0, -.06], fov)
         f.quem = [b]; return f
-    def dois(s, a, b, lado=1, alt=3, fov=34, folga=1.0, chega=0.0, corpo=True, gira=0.0):
-        """Os dois de lado, um de frente para o outro."""
+    def dois(s, a, b, lado=1, alt=3, fov=34, folga=1.0, chega=0.0, corpo=True, gira=0.0, diagonal=True):
+        """Os dois de lado. Se estão longe um do outro, a câmera vai para a diagonal (o a fica mais perto), para ninguém virar formiga no vídeo em pé."""
         def f(t):
-            A, B = _mole(a.pos, t), _mole(b.pos, t); m = (A + B) / 2; L = dist(A, B) + 1.0 * max(a.h, b.h) / 1.75; H = (max(a.h, b.h) * (1.22 if corpo else .62) + abs(A[2] - B[2])) * folga; D = s._dist(H, fov, L * folga); d = norm([B[0] - A[0], B[1] - A[1], 0]) if dist(A[:2], B[:2]) > .2 else np.array([1.0, 0, 0]); n = np.array([d[1], -d[0], 0]) * lado; t0 = s.c._t0(t); n = rz(math.radians(gira * s.c._tf())) @ n; e = math.radians(alt); c = m + [0, 0, max(a.h, b.h) * (.54 if corpo else .78)]; q = c + (n * math.cos(e) + [0, 0, math.sin(e)]) * (D - chega * s.c._tf()); q[2] = max(q[2], s.c.chao + .2); return Cam(q, c, fov)
+            A, B = _mole(a.pos, t), _mole(b.pos, t); m = (A + B) / 2; L0 = dist(A[:2], B[:2]); cabe = (2.5 if s.asp < .8 else 5.5) * max(a.h, b.h) / 1.75; gr = math.degrees(math.acos(lim(cabe / max(L0, .01), .42, 1))) if diagonal else 0; L = L0 * math.cos(math.radians(gr)) + abs(A[2] - B[2]) * .3 + 1.0 * max(a.h, b.h) / 1.75; H = (max(a.h, b.h) * (1.22 if corpo else .62) + abs(A[2] - B[2])) * folga; D = s._dist(H, fov, L * folga) + L0 / 2 * math.sin(math.radians(gr)) * .8; d = norm([B[0] - A[0], B[1] - A[1], 0]) if dist(A[:2], B[:2]) > .2 else np.array([1.0, 0, 0]); n = np.array([d[1], -d[0], 0]) * lado; t0 = s.c._t0(t); n = rz(math.radians(gira * s.c._tf() - gr * lado)) @ n; e = math.radians(alt); c = m + [0, 0, max(a.h, b.h) * (.54 if corpo else .78)]; q = c + (n * math.cos(e) + [0, 0, math.sin(e)]) * (D - chega * s.c._tf()); q[2] = max(q[2], s.c.chao + .2); return Cam(q, c, fov)
         f.quem = [a, b]; return f
     def grupo(s, quem, ang=0, alt=6, fov=40, folga=1.0, chega=0.0, gira=0.0, rumo_=None):
         """Enquadra todo mundo. ang em graus do mundo: 0 = câmera ao norte olhando para o sul (+Y olhando -Y)."""

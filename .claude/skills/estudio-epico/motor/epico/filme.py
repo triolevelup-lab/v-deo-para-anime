@@ -12,7 +12,7 @@ from .voz import Fala, carrega_falas
 TAM = dict(vertical=(1080, 1920), horizontal=(1920, 1080), quadrado=(1080, 1080))
 class Filme:
     def __init__(s, nome="filme", formato="vertical", fps=24, pasta=None, legenda=True, cores=None, fonte="Anton"):
-        s.nome, s.formato, s.fps = nome, formato, fps; s.W, s.H = TAM[formato]; s.cenas = []; s.V = []; s.pasta = os.path.abspath(pasta or os.path.dirname(os.path.abspath(sys.argv[0])) or "."); s.leg = legenda; s.fonte = fonte; s.textos = []; s.cores = cores or {}; s.musicas = []; s.sons = []; s.pronto = False; s.flash_max = True
+        s.nome, s.formato, s.fps = nome, formato, fps; s.W, s.H = TAM[formato]; s.cenas = []; s.V = []; s.pasta = os.path.abspath(pasta or os.path.dirname(os.path.abspath(sys.argv[0])) or "."); s.leg = legenda; s.fonte = fonte; s.textos = []; s.cores = cores or {}; s.musicas = []; s.sons = []; s.pronto = False; s.narra = []
     def falas(s, L):
         """[(quem, texto[, jeito])] na ordem. Com o áudio já ouvido (audio/tempos.json), usa o tempo real de cada palavra."""
         s.V = carrega_falas(L, s.pasta); return s.V
@@ -20,6 +20,9 @@ class Filme:
     def texto(s, txt, t, dur=2.0, estilo="titulo", cor_="#ffffff"): s.textos.append((t, dur, txt, estilo, cor_)); return s
     def musica(s, estilo, t=0.0, ate=None, volume=1.0, **k): s.musicas.append(dict(estilo=estilo, t=t, ate=ate, vol=volume, **k)); return s
     def som(s, nome, t, volume=1.0, **k): s.sons.append((t, nome, volume, k)); return s
+    def narracao(s, v, t):
+        """Voz sem personagem na tela (tempo do filme)."""
+        s.narra.append((v, t)); return t + v.dur
     def prepara(s, avisa=None):
         if s.pronto: return s
         t = 0.0
@@ -45,7 +48,7 @@ class Plano:
     def filme(s, w): return float(np.interp(w, s.W, s.T))
 class Cena(MU.Cenario):
     def __init__(s, f, nome, clima, chao=0.0, grav=9.8, sem=None, vento=(.5, .2, 0), peso=True, legenda=None, ar=None, sombra_mole=.005, **k):
-        s.f, s.nome = f, nome; s.clima = MU.clima(clima, **k); s.climas = []; s.chao, s.grav = chao, grav; s.sem = sem if sem is not None else len(f.cenas) + 1; s.atores = []; s.golpes = []; s.fixos = []; s.moveis = []; s.fis = Mundo(chao, grav); s.fx = Fx(chao, grav, s.sem); s.planos = []; s.cam = Cams(s); s.predios = []; s.falas = []; s.peso = peso; s.ve = vento; s.rajadas = []; s.altura = lambda x, y: 0.0; s.mat_chao = "concreto"; s._ag = None; s.leg = f.leg if legenda is None else legenda; s.ini = 0.0; s.arp = ar; s.sons = []; s.trans = None; s.imgs = []; s.esc_tela = []; s.blocos = []
+        s.f, s.nome = f, nome; s.clima = MU.clima(clima, **k); s.clima_nome = clima; s.ambiente = None; s.natureza = False; s.climas = []; s.chao, s.grav = chao, grav; s.sem = sem if sem is not None else len(f.cenas) + 1; s.atores = []; s.golpes = []; s.fixos = []; s.moveis = []; s.fis = Mundo(chao, grav); s.fx = Fx(chao, grav, s.sem); s.planos = []; s.cam = Cams(s); s.predios = []; s.falas = []; s.peso = peso; s.ve = vento; s.rajadas = []; s.altura = lambda x, y: 0.0; s.mat_chao = "concreto"; s._ag = None; s.leg = f.leg if legenda is None else legenda; s.ini = 0.0; s.arp = ar; s.sons = []; s.trans = None; s.imgs = []; s.esc_tela = []; s.blocos = []
     # ---- montar
     def ator(s, ficha, pos=(0, 0), olha=None, base="parado"): a = Ator(s, ficha, pos, olha, base); s.atores.append(a); return a
     def fixo(s, m): s.fixos.append(m); return s
@@ -266,4 +269,5 @@ class Cena(MU.Cenario):
         fo = p.k.get("foco"); 
         if fo is not None: P_ = fo.cabeca(w) if isinstance(fo, Ator) else fo(w) if callable(fo) else pos3(fo); Df = float((P_ - cam.p) @ cam.R[:, 1]); fo = (Df, p.k.get("desfoque", 1.0))
         return T.quadro(tl, estado, cl, fx, e, q=q, abertura=.5 / ff, foco=fo, sub=sub, rel=w)
+    def som(s, nome, t, volume=.6, p=None, **k): s.sons.append((t, nome, volume, dict(k, p=p))); return s   # no tempo do mundo
     def funde(s, abre=.0, fecha=.0): s.trans = (abre, fecha); return s

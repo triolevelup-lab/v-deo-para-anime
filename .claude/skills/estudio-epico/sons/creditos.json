@@ -1,0 +1,72 @@
+{
+ "agua": {
+  "sobre": "balde de água, mergulho",
+  "titulo": "Water splash, emptying a bucket 1",
+  "autor": "wormer2",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/wormer2/sounds/415668"
+ },
+ "chiado": {
+  "sobre": "vapor, panela",
+  "titulo": "Steam.wav",
+  "autor": "SukritSen",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/SukritSen/sounds/398077"
+ },
+ "chuva": {
+  "sobre": "chuva leve",
+  "titulo": "Light rain falling at night in Hawaii",
+  "autor": "Sassaby",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/Sassaby/sounds/400178"
+ },
+ "chuva_forte": {
+  "sobre": "temporal",
+  "titulo": "Heavy rain_clear recording",
+  "autor": "dersinnsspace",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/dersinnsspace/sounds/435221"
+ },
+ "fogo": {
+  "sobre": "fogueira estalando",
+  "titulo": "fire crackles",
+  "autor": "florianreichelt",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/florianreichelt/sounds/563766"
+ },
+ "gota": {
+  "sobre": "gota d'água",
+  "titulo": "Water_drop_9.wav",
+  "autor": "deleted_user_2104797",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/deleted_user_2104797/sounds/166325"
+ },
+ "panico": {
+  "sobre": "multidão em pânico",
+  "titulo": "Crowd Screaming",
+  "autor": "DigestContent",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/DigestContent/sounds/459101"
+ },
+ "pop3": {
+  "sobre": "pop de desenho animado",
+  "titulo": "cartoon poppyup appearances -0003.aiff",
+  "autor": "martian",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/martian/sounds/19286"
+ },
+ "torcida": {
+  "sobre": "multidão comemorando",
+  "titulo": "Short Crowd Cheer 2.flac",
+  "autor": "qubodup",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/qubodup/sounds/182572"
+ },
+ "trovao": {
+  "sobre": "trovão",
+  "titulo": "Thunder Clap",
+  "autor": "DaniloSFX",
+  "licenca": "CC0 1.0 (public domain)",
+  "pagina": "https://freesound.org/people/DaniloSFX/sounds/672776"
+ }
+}

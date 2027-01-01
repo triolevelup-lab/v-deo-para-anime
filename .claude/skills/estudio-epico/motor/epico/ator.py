@@ -50,7 +50,7 @@ def resolve(md, X, pos, g, esc, olha=None, peso=1.0, mira=None, cabelo=None):
     return R, p
 class Ator:
     def __init__(s, cena, ficha, pos=(0, 0, 0), olha=None, base="parado"):
-        s.c = cena; s.f = ficha; s.n = ficha.get("nome", f"ator{len(cena.atores)}"); s.P = Personagem(ficha, 10 + len(cena.atores) * 80); s.md = s.P.md; s.esc = s.md.esc; s.h = s.md.alt; p = pos3(pos); s.cam_ = [(-9.0, -9.0, p, p, "lin", 0.0)]; s.gir = [(-9.0, -9.0, 0.0, 0.0)]; s.acoes = []; s.bases = [(-9.0, base, .25)]; s.exps = [(-9.0, "neutro", .1)]; s.olhos = [(-9.0, None, .2)]; s.miras = []; s.falas = []; s.marcas = []; s.vis = [(-9.0, True)]; s.alfa = []; s.itens = []; s.corr = []; s.s = (len(cena.atores) + 1) * 3.7; s.aura_ = []; s.rt = {}; s.adic = []; s.sumico = []; s.brilhos = []; s.OS_cab = O['cabeca']
+        s.c = cena; s.f = ficha; s.n = ficha.get("nome", f"ator{len(cena.atores)}"); s.nome = s.n; s.P = Personagem(ficha, 10 + len(cena.atores) * 80); s.md = s.P.md; s.esc = s.md.esc; s.h = s.md.alt; p = pos3(pos); s.cam_ = [(-9.0, -9.0, p, p, "lin", 0.0)]; s.gir = [(-9.0, -9.0, 0.0, 0.0)]; s.acoes = []; s.bases = [(-9.0, base, .25)]; s.exps = [(-9.0, "neutro", .1)]; s.olhos = [(-9.0, None, .2)]; s.miras = []; s.falas = []; s.marcas = []; s.vis = [(-9.0, True)]; s.alfa = []; s.itens = []; s.corr = []; s.s = (len(cena.atores) + 1) * 3.7; s.aura_ = []; s.rt = {}; s.adic = []; s.sumico = []; s.brilhos = []; s.OS_cab = O['cabeca']
         if olha is not None: s.gir = [(-9.0, -9.0, *(2 * [rumo(pos3(olha if not isinstance(olha, Ator) else olha.pos(0)) - p)]))]
     # ---- consultas
     def pos(s, t):
@@ -241,7 +241,7 @@ class Ator:
             if t0 <= t: r = RO.mistura(r, RO.expr(n) if isinstance(n, str) else n, suave(0, 1, (t - t0) / max(tr, .01)))
         # piscadas e olhar
         k = math.floor((t + s.s) / 2.9); tp = k * 2.9 - s.s + 1.1 + 1.3 * ((k * .618) % 1); d = abs(t - tp); pis = suave(.085, .02, d)
-        if r["arco"] < .5 and r["fecha"] < .5 and r["olho"] > .15: r["olho"] *= 1 - pis * .97
+        if not getattr(s, "sem_piscar", 0) and r["arco"] < .5 and r["fecha"] < .5 and r["olho"] > .15: r["olho"] *= 1 - pis * .97
         ol, w = s._olha(t); gx = gy = 0
         if ol is not None and w > .05: R, p = s.esqueleto(t); d = R[O["cabeca"]].T @ norm(ol / s.esc - p[O["cabeca"]] - R[O["cabeca"]] @ np.array([0, .05, .1])); gx, gy = lim(d[0] * 1.5, -1, 1) * w, lim(d[2] * 1.5, -1, 1) * w
         sac = ruido1(math.floor(t * 1.7 + s.s) * 1.37, 3) * .10; r["olhar"] = (lim(r["olhar"][0] + gx + sac, -1, 1), lim(r["olhar"][1] + gy, -1, 1))

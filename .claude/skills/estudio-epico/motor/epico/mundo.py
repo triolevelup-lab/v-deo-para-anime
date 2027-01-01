@@ -3,9 +3,9 @@ from .base import *
 from .malha import *
 from . import predio as PR
 CLIMAS = dict(
-    dia=dict(sol=(.55, -.45, .62), zenite="#2f6fd8", horizonte="#bfe2f7", nuvens=.45, cumulos=.8, raios=.35),
-    manha=dict(sol=(.75, -.35, .36), sol_cor="#ffdcae", sol_forca=1.6, zenite="#4d8ee0", horizonte="#ffe3c0", nuvens=.4, cumulos=.6, raios=.7, nevoa="#ffe0c0", nevoa_dens=.006, amb="#a8b8e8"),
-    tarde=dict(sol=(-.72, -.42, .34), sol_cor="#ffbe88", sol_forca=1.5, zenite="#3a4fa6", horizonte="#ffb27a", nuvem="#ffd6ae", nuvem_s="#8a68a0", nuvens=.55, cumulos=1.0, raios=.9, amb="#8f92dc", nevoa="#f2b48c", nevoa_dens=.006, tom_s=(.96, .94, 1.08)),
+    dia=dict(sol=(.62, -.24, .75), zenite="#2f6fd8", horizonte="#bfe2f7", nuvens=.45, cumulos=.8, raios=.35),
+    manha=dict(sol=(.80, -.18, .44), sol_cor="#ffdcae", sol_forca=1.6, zenite="#4d8ee0", horizonte="#ffe3c0", nuvens=.4, cumulos=.6, raios=.7, nevoa="#ffe0c0", nevoa_dens=.006, amb="#a8b8e8"),
+    tarde=dict(sol=(-.80, -.17, .46), sol_cor="#ffbe88", sol_forca=1.5, zenite="#3a4fa6", horizonte="#ffb27a", nuvem="#ffd6ae", nuvem_s="#8a68a0", nuvens=.55, cumulos=1.0, raios=.9, amb="#8f92dc", nevoa="#f2b48c", nevoa_dens=.006, tom_s=(.96, .94, 1.08)),
     anoitecer=dict(sol=(-.75, .35, .22), sol_cor="#ff8a5c", sol_forca=1.4, zenite="#1d1b52", horizonte="#e0688a", nuvem="#f09aa0", nuvem_s="#4a3a7a", nuvens=.55, cumulos=1.0, raios=.8, amb="#7a74c8", estrelas=.5, noite=.6, nevoa="#a0608c", nevoa_dens=.006),
     noite=dict(sol=(.5, -.4, .66), sol_cor="#a8c0ff", sol_forca=.62, zenite="#070d28", horizonte="#22305e", nuvem="#4a5a8c", nuvem_s="#1a2244", nuvens=.35, cumulos=.5, estrelas=1.0, noite=1.0, amb="#5468b0", amb_forca=.62, nevoa="#1c2850", nevoa_dens=.007, rim="#9fb8ff", rim_forca=.9, brilho=.6, brilho_de=1.0, planetas=[dict(dir=(.5, .9, .6), raio=.05, cor="#f4f0dc", cor2="#c8c4b0")]),
     chuva=dict(sol=(.35, -.3, .8), sol_cor="#c8d4e4", sol_forca=.7, zenite="#4a5866", horizonte="#8a98a4", nuvem="#a4b0ba", nuvem_s="#5a6672", nuvens=.95, cumulos=.9, amb="#8a9ab4", nevoa="#8494a2", nevoa_dens=.016, molhado=.9, sat=.96, ar="chuva", noite=.35),
@@ -76,7 +76,7 @@ class Cenario:
             x = -78.0
             while x < 78:
                 w = float(g.uniform(9, 15)); 
-                if not (k in lados and x + w > vazio[0] and x < vazio[1]): e = es[int(g.integers(len(es)))]; d = float(g.uniform(9, 13)); na = int(g.integers(3, 8)); s.bloco((x + w / 2, k * (W + d / 2 + .2)), w + .3, d, na * 3.0); s.fixo(fundo_predio((x + w / 2, k * (W + d / 2 + .2), 0), w - .6, d, na, e, cs[e][int(g.integers(len(cs[e])))], int(g.integers(1e6))))
+                if not (k in lados and x + w > vazio[0] and x < vazio[1]): e = es[int(g.integers(len(es)))]; d = float(g.uniform(9, 13)); na = int(g.integers(3, 8) if k > 0 else g.integers(2, 5)); s.bloco((x + w / 2, k * (W + d / 2 + .2)), w + .3, d, na * 3.0); s.fixo(fundo_predio((x + w / 2, k * (W + d / 2 + .2), 0), w - .6, d, na, e, cs[e][int(g.integers(len(cs[e])))], int(g.integers(1e6))))
                 x += w
         if longe:
             for i in range(34): a = i / 34 * 2 * PI + g.uniform(-.06, .06); r = g.uniform(95, 160); e = ["concreto", "vidro"][i % 2]; s.fixo(fundo_predio((math.sin(a) * r, math.cos(a) * r, 0), g.uniform(12, 20), g.uniform(12, 20), int(g.integers(7, 20)), e, cs[e][i % 2], i, 3.6))
@@ -84,17 +84,19 @@ class Cenario:
             if not vazio[0] - 2 < x < vazio[1] + 2: k = 1 if i % 2 else -1; PR.poste(s.fis, (x, k * (larg / 2 + .5), .12), 0 if k < 0 else 180, acesa=s.clima.get("noite", 0) > .5)
         return s
     def campo(s, arvores=26, c="#6fae4a", flores=True, morros=True):
+        s.natureza = True
         (s.relevo("grama", c, 26, 7.0) if morros else s.piso("grama", c)); s.espalha(arvores, lambda i, g: arvore_malha(i, g, g.uniform(4, 7)), 17, 70)
         if flores: s.espalha(160, lambda i, g: junta([cilindro(.008, .22, seg=5, c="#3f8a3a", mat="liso"), esfera(.045, (0, 0, .24), 1, c=["#ffd23a", "#ff7a9a", "#ffffff", "#b87aff"][i % 4], mat="liso")]), 3, 22)
         s.espalha(260, lambda i, g: tufo(g, "#5c9a3e"), 2.5, 26); return s
     def parque(s): s.campo(20, "#74b24e", morros=True); s.fixo(junta([plano((70, 2.6), (0, 0, .015), c="#d4c4a0", mat="terra")])); [s.fixo(banco().move((x, 2.2, 0))) for x in (-7, 5)]; return s
-    def floresta(s, n=70, c="#4f7f3c"): s.relevo("grama", c, 9, 6.0); s.espalha(n, lambda i, g: arvore_malha(i, g, g.uniform(6, 11)), 7, 60); s.espalha(200, lambda i, g: tufo(g, "#3f7a34"), 1.8, 18); s.espalha(26, lambda i, g: pedra(g.uniform(.4, 1.4), i, c="#7a7c74"), 5, 30); return s
+    def floresta(s, n=70, c="#4f7f3c"): s.natureza = True; s.relevo("grama", c, 9, 6.0); s.espalha(n, lambda i, g: arvore_malha(i, g, g.uniform(6, 11)), 7, 60); s.espalha(200, lambda i, g: tufo(g, "#3f7a34"), 1.8, 18); s.espalha(26, lambda i, g: pedra(g.uniform(.4, 1.4), i, c="#7a7c74"), 5, 30); return s
     def praia(s):
+        s.ambiente = [("mar", 1.0), ("passaros", .2)]
         s.mat_chao = "areia"; s.fixo(plano((240, 60), (0, -18, 0), c="#ecd6a0", mat="areia", g=-1)); s.fixo(plano((400, 300), (0, 160, -.06), c="#2a9ab8", mat="agua", aux=.55)); s.espalha(0, None) if 0 else None
         for x, y in ((-7, -4), (-9.5, -1), (8, -3), (11, -6), (15, -2), (-16, -5)): PR.arvore(s.fis, (x, y, 0), 6.0, "#3f9a48", int(x * 7 + y), "palmeira")
         s.fixo(junta([pedra(g_, i, c="#8a8074").move((x, y, .1)) for i, (x, y, g_) in enumerate(((19, 9, 3.0), (22, 7, 2.0), (-24, 9, 4.0), (-21, 6, 1.6)))])); return s
-    def deserto(s): s.relevo("areia", "#e0b878", 20, 11.0, e=.022); s.espalha(22, lambda i, g: pedra(g.uniform(.6, 3.2), i, c="#b8865a"), 9, 60); s.espalha(12, lambda i, g: cacto(g), 8, 40); return s
-    def gelo(s): s.relevo("neve", "#eef4fa", 20, 14.0, e=.03); s.espalha(20, lambda i, g: pedra(g.uniform(.6, 3.0), i, c="#a8c8e0", mat="cristal", aux=.0).pinta(aux=.05), 9, 55); s.espalha(26, lambda i, g: pinheiro(g, neve=True), 14, 60); return s
+    def deserto(s): s.ambiente = [("vento", .9)]; s.relevo("areia", "#e0b878", 20, 11.0, e=.022); s.espalha(22, lambda i, g: pedra(g.uniform(.6, 3.2), i, c="#b8865a"), 9, 60); s.espalha(12, lambda i, g: cacto(g), 8, 40); return s
+    def gelo(s): s.ambiente = [("vento", 1.0)]; s.relevo("neve", "#eef4fa", 20, 14.0, e=.03); s.espalha(20, lambda i, g: pedra(g.uniform(.6, 3.0), i, c="#a8c8e0", mat="cristal", aux=.0).pinta(aux=.05), 9, 55); s.espalha(26, lambda i, g: pinheiro(g, neve=True), 14, 60); return s
     def planeta(s, tipo="marte"):
         """marte, alien, lava, gelo, lua: chão, formações e objetos do outro mundo."""
         if tipo == "marte": s.relevo("terra", "#c0683e", 22, 13.0, e=.03); s.espalha(34, lambda i, g: pedra(g.uniform(.5, 4.0), i, c="#a85a3a"), 9, 60); s.espalha(7, lambda i, g: arco_pedra(g, "#a85a3a"), 26, 60)
