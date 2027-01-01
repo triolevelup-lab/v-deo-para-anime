@@ -71,6 +71,13 @@ def efeitos(f, M, avisa=None):
                     if len(R): h, _ = np.histogram(R[:, 0], bins=np.r_[w, w[-1] + .01], weights=R[:, 4] * q) if np.all(np.diff(w) >= 0) else (np.zeros(n), 0); E += h
                 E = sg.lfilter([1], [1, -.955], E); E = np.clip(E / 26, 0, 1.3) ** .6
                 if E.max() > .06: d = pl.dur; x = passa(marrom(d, ci, "e"), 24, 210) * 1.6 + passa(branco(d, ci, "e2"), 180, 1900) * .10; M.poe("efeitos", x * np.interp(np.arange(len(x)) / SR, np.arange(n) / 100, E) * .55, pl.f0 + c.ini, 1.0, 0, "estrondo")
+        for v in c.veiculos:
+            if not v.k.get("som"): continue
+            from .veiculo import ronco
+            for pl in c.planos:
+                n = int(pl.dur * SR); u = np.arange(0, pl.dur + .02, .02); W_ = np.interp(u, pl.T, pl.W); q = [(lambda C, p: (np.linalg.norm(p - C.p), float((p - C.p) @ C.R[:, 0])))(c.camera(pl, min(a, pl.dur)), v.quadro(b)[1]) for a, b in zip(u, W_)]; d = np.array([a for a, _ in q]); la = np.array([b for _, b in q]) / np.maximum(d, .5); t = np.arange(n) / SR; w = np.interp(t, u, W_); on = ((w >= v.t0) & (w < v.t1)).astype(float)
+                if not on.any(): continue
+                dw = np.gradient(np.convolve(np.pad(d, 2, "edge"), np.ones(5) / 5, "valid"), .02); w2 = w[0] + np.cumsum(np.gradient(w) * (1 - np.interp(t, u, np.clip(dw, -40, 40)) / 340)); x = ronco(v, w2, SR) * on * np.interp(t, u, 1 / (1 + np.maximum(0, d - 3) / 9)); f_ = min(len(x) // 2, int(.02 * SR)); x[:f_] *= np.linspace(0, 1, f_); x[-f_:] *= np.linspace(1, 0, f_); pn = (np.clip(np.interp(t, u, la) * .8, -.8, .8) + 1) * PI / 4; M.poe("efeitos", np.stack([x * np.cos(pn), x * np.sin(pn)]) * 1.3, pl.f0 + c.ini, .16 if v.k["som"] == "moto" else .07, 0, v.nome)
         # câmera lenta: o som mergulha e volta
         for pl in c.planos:
             for a, b, q in pl.lento:

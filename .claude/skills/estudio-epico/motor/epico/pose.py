@@ -4,7 +4,7 @@ q (3) desloca a bacia, em pernas | qr bacia, b barriga, t peito, c cabeça: (inc
 me/md mão esquerda/direita a partir do ombro, em braços (1 = esticado) | ce/cd cotovelo (0 baixo, 90 p/ fora, 180 p/ cima) | he/hd mão (dobra, desvia, gira)
 fe/fd pé a partir do lugar de descanso, em pernas | ae/ad pé (ponta p/ baixo, gira p/ fora, dedos) | ke/kd joelho p/ fora | de/dd dedos (indicador, outros, polegar: 0 aberto, 1 fechado) | oe/od ombro (sobe, avança) | ar 0 = pés no chão, 1 = solto no ar"""
 from .base import *
-CAMPOS = [("q", 3), ("qr", 3), ("b", 3), ("t", 3), ("c", 3), ("me", 3), ("ce", 1), ("he", 3), ("md", 3), ("cd", 1), ("hd", 3), ("fe", 3), ("ae", 3), ("ke", 1), ("fd", 3), ("ad", 3), ("kd", 1), ("de", 3), ("dd", 3), ("oe", 2), ("od", 2), ("corpo", 3), ("ar", 1)]
+CAMPOS = [("q", 3), ("qr", 3), ("b", 3), ("t", 3), ("c", 3), ("me", 3), ("ce", 1), ("he", 3), ("md", 3), ("cd", 1), ("hd", 3), ("fe", 3), ("ae", 3), ("ke", 1), ("fd", 3), ("ad", 3), ("kd", 1), ("de", 3), ("dd", 3), ("oe", 2), ("od", 2), ("corpo", 3), ("ar", 1), ("xe", 3), ("xd", 3), ("ye", 3), ("yd", 3), ("Pe", 6), ("Pd", 6)]   # x = para onde o cotovelo aponta, y = joelho, P = pé (direção e sola): só a captura usa; zero = automático
 S, _i = {}, 0
 for _n, _k in CAMPOS: S[_n] = slice(_i, _i + _k); _i += _k
 NP = _i
@@ -12,11 +12,12 @@ def pose(base="neutro", **k):
     X = (np.zeros(NP) if base is None else POSES[base] if isinstance(base, str) else base).copy()
     for n, v in k.items(): X[S[n]] = v
     return X
-_TR = [("me", "md"), ("ce", "cd"), ("he", "hd"), ("fe", "fd"), ("ae", "ad"), ("ke", "kd"), ("de", "dd"), ("oe", "od")]
+_TR = [("me", "md"), ("ce", "cd"), ("he", "hd"), ("fe", "fd"), ("ae", "ad"), ("ke", "kd"), ("de", "dd"), ("oe", "od"), ("xe", "xd"), ("ye", "yd"), ("Pe", "Pd")]
 def espelha(X):
     Y = X.copy()
     for a, b in _TR: Y[S[a]], Y[S[b]] = X[S[b]], X[S[a]]
-    for n in ("me", "md", "fe", "fd", "q"): Y[S[n].start] *= -1
+    for n in ("me", "md", "fe", "fd", "q", "xe", "xd", "ye", "yd", "Pe", "Pd"): Y[S[n].start] *= -1
+    for n in ("Pe", "Pd"): Y[S[n].start + 3] *= -1
     for n in ("qr", "b", "t", "c", "corpo"): Y[S[n].start + 1] *= -1; Y[S[n].start + 2] *= -1
     return Y
 PUNHO, MOLE, ABERTA, GARRA, APONTA = (1, 1, 1), (.3, .38, .2), (0.02, .02, 0), (.45, .45, .2), (0, 1, .9)

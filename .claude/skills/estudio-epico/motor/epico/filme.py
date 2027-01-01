@@ -2,7 +2,7 @@
 import subprocess, sys, time
 from .base import *
 from .malha import *
-from . import predio as PR, rosto as RO, mundo as MU
+from . import predio as PR, rosto as RO, mundo as MU, sculta as SC
 from .ator import Ator, pose, POSES, S as CP_
 from .fisica import Mundo, TIPOS
 from .fx import Fx, POEIRA
@@ -58,7 +58,7 @@ class Plano:
     def filme(s, w): return float(np.interp(w, s.W, s.T))
 class Cena(MU.Cenario):
     def __init__(s, f, nome, clima, chao=0.0, grav=9.8, sem=None, vento=(.5, .2, 0), peso=True, legenda=None, ar=None, sombra_mole=.005, **k):
-        s.f, s.nome = f, nome; s.clima = MU.clima(clima, **k); s.clima_nome = clima; s.ambiente = None; s.natureza = False; s.climas = []; s.abertas = []; s.luz_dentro = 1.5; s.chao, s.grav = chao, grav; s.sem = sem if sem is not None else len(f.cenas) + 1; s.atores = []; s.golpes = []; s.fixos = []; s.moveis = []; s.fis = Mundo(chao, grav); s.fx = Fx(chao, grav, s.sem); s.planos = []; s.cam = Cams(s); s.predios = []; s.falas = []; s.peso = peso; s.ve = vento; s.rajadas = []; s.altura = lambda x, y: 0.0; s.mat_chao = "concreto"; s._ag = None; s.leg = f.leg if legenda is None else legenda; s.ini = 0.0; s.arp = ar; s.sons = []; s.trans = None; s.imgs = []; s.esc_tela = []; s.blocos = []
+        s.f, s.nome = f, nome; s.clima = MU.clima(clima, **k); s.clima_nome = clima; s.ambiente = None; s.natureza = False; s.climas = []; s.abertas = []; s.luz_dentro = 1.5; s.chao, s.grav = chao, grav; s.sem = sem if sem is not None else len(f.cenas) + 1; s.atores = []; s.golpes = []; s.fixos = []; s.moveis = []; s.veiculos = []; s.fis = Mundo(chao, grav); s.fx = Fx(chao, grav, s.sem); s.planos = []; s.cam = Cams(s); s.predios = []; s.falas = []; s.peso = peso; s.ve = vento; s.rajadas = []; s.altura = lambda x, y: 0.0; s.mat_chao = "concreto"; s._ag = None; s.leg = f.leg if legenda is None else legenda; s.ini = 0.0; s.arp = ar; s.sons = []; s.trans = None; s.imgs = []; s.esc_tela = []; s.blocos = []
     # ---- montar
     def ator(s, ficha, pos=(0, 0), olha=None, base="parado"): a = Ator(s, ficha, pos, olha, base); s.atores.append(a); return a
     def fixo(s, m): s.fixos.append(m); return s
@@ -143,7 +143,20 @@ class Cena(MU.Cenario):
         m = importa(os.path.join(s.f.pasta, arquivo) if not os.path.isabs(arquivo) else arquivo, alt, mat)
         if solta or quebra: return s.objeto(m, p if len(p) == 3 else (*p, 0), g, solta=solta, fixa=not solta, nome=os.path.basename(arquivo), **k)
         s.fixo(m.move(p if len(p) == 3 else (*p, 0), rz(math.radians(g)))); return m
-    def espada(s, a, c="#cfd6e4", c2=None, t0=-9, t1=1e9, comp=.95, mao="D", brilho=None): m = junta(espada(c, c2, comp)); (m.pinta(mat="luz", aux=.35) if brilho else None); k = 1 if mao == "D" else -1; a.leva(m, mao, t0, t1, rx(0) @ base_z((k * .25, 1, .15)) , (k * .07, .0, 0)); a.lamina = comp; return m
+    def espada(s, a, c=None, c2=None, t0=-9, t1=1e9, comp=None, mao="D", brilho=None, modelo="espada_aurora", luz=None):
+        """Espada na mão. modelo: "espada_aurora", "espadao_trovao", um .sculta seu (lâmina em +Z, punho na origem) ou "simples"."""
+        if modelo == "simples": comp = comp or .95; m = junta(espada(c or "#cfd6e4", c2, comp))
+        else: m = SC.modelo(modelo, dict(c1=c, c3=c2, luz=luz)); alto = float(m.v[:, 2].max()); m = m.move(e=(comp or alto) / alto); comp = comp or alto
+        (m.pinta(mat="luz", aux=.35) if brilho else None); k = 1 if mao == "D" else -1; a.leva(m, mao, t0, t1, rx(0) @ base_z((k * .25, 1, .15)) , (k * .07, .0, 0)); a.lamina = comp; return m
+    def veiculo(s, nome, pontos, escala=1.0, cores=None, t0=-1e9, t1=1e9, **k):
+        """Moto, drone ou modelo seu andando: pontos = [(segundo, (x, y[, z]))]. empina=[(graus, t0, t1)] levanta a frente; olha=(x, y) fixa o rumo (drone). Peças roda* e helice* giram sozinhas."""
+        from .veiculo import Veiculo
+        v = Veiculo(s, nome, pontos, escala, cores, t0, t1, **k); s.veiculos.append(v); return v
+    def sculta(s, nome, p=(0, 0, 0), g=0.0, escala=1.0, cores=None, solta=False, quebra=False, **k):
+        """Modelo do Sculta no cenário (pronto ou o seu .sculta). cores: dict(c1=, c2=, c3=, luz=). solta: voa quando leva pancada; quebra: entra na física parado."""
+        m = SC.modelo(nome, cores, escala); p = p if len(p) == 3 else (*p, 0)
+        if solta or quebra: return s.objeto(m, p, g, solta=solta, fixa=not solta, nome=nome, **k)
+        s.fixo(m.move(p, rz(math.radians(g)))); return m
     # ---- acontecimentos que mexem em tudo
     def atravessa(s, a, t0, t1, raio=.62, forca=.7):
         """O corpo do ator abre caminho pela construção entre t0 e t1."""
@@ -171,6 +184,7 @@ class Cena(MU.Cenario):
         g = gesto if gesto is not None else v.gesto
         if not g and a._nome_base(t) in ("luta", "guarda", "guarda_vilao"): a.posa("guarda_baixa", t - .12, v.dur + .2, .2, .25, ("me", "md", "ce", "cd", "he", "hd", "oe", "od"))   # o punho não tapa a boca
         if g: a.gesto(g, t + .05, max(.7, min(v.dur * .8, 2.2)))
+        elif a.real and gesto is None and v.dur > .8 and a._nome_base(t) in ("parado", "espera", "atento", "confiante", "maos_cintura", "neutro", "impaciente"): a.fala_mao(t + .04, v.dur - .05, 5 if (rosto or v.cara or "") in ("raiva", "furia", "grito") else None)   # quem fala mexe as mãos como gente
         return t + v.dur
     def conversa(s, L, t=.4, pausa=.22):
         """[(ator, V[i]), ...]: um fala, os outros olham. Devolve o tempo do fim."""

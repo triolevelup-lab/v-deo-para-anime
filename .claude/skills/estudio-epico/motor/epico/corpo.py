@@ -1,13 +1,13 @@
 """Personagem: esqueleto, corpo esculpido, roupa em camadas, cabelo em mechas e correntes que balançam (capa, cachecol, rabo, cabelo longo)."""
 from .malha import *
-from . import rosto as RO
+from . import rosto as RO, sculta as SC
 from .relevo import *
 FORCA = dict(heroi=1.0, atleta=1.3, gigante=1.5, heroina=.45, esguio=.6, crianca=.1, gordo=.12, bloco=0.0)   # quanto o músculo aparece
 # ossos fixos. E = esquerda (-X), D = direita (+X). dedos: polegar, indicador, médio, anelar, mínimo x 2
 OS = ["raiz", "quadril", "barriga", "peito", "pescoco", "cabeca", "cabelo"] + [n + l for l in "ED" for n in ("braco", "antebraco", "mao", "coxa", "canela", "pe", "ponta")] + [f"dedo{d}{j}{l}" for l in "ED" for d in range(5) for j in range(2)]
 O = {n: i for i, n in enumerate(OS)}; NO = len(OS)
 CABELOS = ("espetado", "chama", "curto", "chanel", "longo", "rabo", "marias", "coque", "moicano", "raspado", "black", "cachos", "dreads")
-CORPOS = dict(heroi=dict(), atleta=dict(ombro=1.16, braco=1.25, perna=1.12, tronco=1.1, pescoco=1.25, cabeca=.97), heroina=dict(ombro=.86, cintura=.84, bacia=1.07, braco=.80, perna=.95, tronco=.9, busto=.6, pescoco=.8, mao=.9), esguio=dict(ombro=.95, braco=.82, perna=.88, tronco=.86, cintura=.9, pescoco=.85), crianca=dict(cabeca=1.30, ombro=.9, braco=1.02, perna=1.08, tronco=1.02, perna_c=.84, braco_c=.90, mao=1.15), gordo=dict(ombro=1.08, braco=1.25, perna=1.3, tronco=1.28, cintura=1.75, bacia=1.35, barriga=.07, pescoco=1.3, perna_c=.92), gigante=dict(cabeca=.70, ombro=1.45, braco=1.65, perna=1.35, tronco=1.35, cintura=1.15, pescoco=1.6, mao=1.5, pe=1.3, braco_c=1.12, perna_c=.92), bloco=dict(cabeca=1.0, ombro=1.1, forma=6, braco=1.5, perna=1.5, tronco=1.1, cintura=1.3, bacia=1.15))
+CORPOS = dict(heroi=dict(), robo=dict(ombro=1.6, bacia=1.3, braco_c=1.15, cabeca=.9, mao=1.55, pe=1.6), atleta=dict(ombro=1.16, braco=1.25, perna=1.12, tronco=1.1, pescoco=1.25, cabeca=.97), heroina=dict(ombro=.86, cintura=.84, bacia=1.07, braco=.80, perna=.95, tronco=.9, busto=.6, pescoco=.8, mao=.9), esguio=dict(ombro=.95, braco=.82, perna=.88, tronco=.86, cintura=.9, pescoco=.85), crianca=dict(cabeca=1.30, ombro=.9, braco=1.02, perna=1.08, tronco=1.02, perna_c=.84, braco_c=.90, mao=1.15), gordo=dict(ombro=1.08, braco=1.25, perna=1.3, tronco=1.28, cintura=1.75, bacia=1.35, barriga=.07, pescoco=1.3, perna_c=.92), gigante=dict(cabeca=.70, ombro=1.45, braco=1.65, perna=1.35, tronco=1.35, cintura=1.15, pescoco=1.6, mao=1.5, pe=1.3, braco_c=1.12, perna_c=.92), bloco=dict(cabeca=1.0, ombro=1.1, forma=6, braco=1.5, perna=1.5, tronco=1.1, cintura=1.3, bacia=1.15))
 class Medidas:
     def __init__(s, f):
         k = dict(cabeca=1, ombro=1, cintura=1, bacia=1, braco=1, perna=1, tronco=1, pescoco=1, mao=1, pe=1, braco_c=1, perna_c=1, busto=0, barriga=0, forma=2.5); k.update(CORPOS.get(f.get("corpo", "heroi"), {})); k.update(f.get("medidas", {})); s.k = k; s.alt = f.get("altura", 1.75)
@@ -26,14 +26,18 @@ class Personagem:
         for onde, nomes in (("tronco", ("nu", "camiseta", "regata", "top", "colante", "gola", "jaqueta", "casaco", "moletom", "quimono", "traje", "armadura", "terno")), ("pernas", ("calca", "larga", "colante", "cargo", "bermuda", "short", "saia", "nenhuma")), ("pes", ("tenis", "bota", "botona", "sapato", "descalco", "sandalia", "espacial", "canoalto"))):
             v = ((ficha.get("roupa") or {}).get(onde) or {}).get("tipo")
             if v and v not in nomes: raise SystemExit(f'{ficha.get("nome")}: não existe {onde} "{v}". Use: {", ".join(nomes)}')
+        ficha = dict(ficha); [ficha.__setitem__(k, dict(modelo=ficha[k])) for k in ("modelo", "armadura") if isinstance(ficha.get(k), str)]; s.robo = bool(ficha.get("modelo")); (ficha.setdefault("corpo", "robo") if s.robo else None)
         s.f = f = dict(ficha); s.md = md = Medidas(f); s.nome = f.get("nome", "x"); s.g = g; s.partes = []; s.correntes = []; s.nos = NO; s.cam_rosto = None; r = f.get("roupa", {}); s.pele = f.get("pele", "pele2"); k = md.k
-        cache = os.path.join(os.path.expanduser("~"), ".cache", "estudio-epico"); os.makedirs(cache, exist_ok=True); fonte = assinatura(*[open(os.path.join(os.path.dirname(os.path.abspath(__file__)), q), encoding="utf-8").read() for q in ("corpo.py", "malha.py", "relevo.py")]); arq = os.path.join(cache, f"p_{assinatura(f, fonte)}.npz")
+        cache = os.path.join(os.path.expanduser("~"), ".cache", "estudio-epico"); os.makedirs(cache, exist_ok=True); fonte = assinatura(*[open(os.path.join(os.path.dirname(os.path.abspath(__file__)), q), encoding="utf-8").read() for q in ("corpo.py", "malha.py", "relevo.py", "sculta.py")], *[open(SC._arquivo(q["modelo"]), encoding="utf-8").read() for q in (f.get("modelo"), f.get("armadura")) if isinstance(q, dict)]); arq = os.path.join(cache, f"p_{assinatura(f, fonte)}.npz")
         if os.path.exists(arq):
             try: z = np.load(arq, allow_pickle=True); m = Malha.__new__(Malha); [setattr(m, a, z[a]) for a in Malha.CAMPOS + ("f",)]; m.g = m.g + (m.g > 0) * g; s.m = m; s.correntes = list(z["cor"]); s.nos = int(z["nos"]); return
             except Exception: pass
         s.rel = f.get("detalhe", 1.0) >= .8 and f.get("relevo", True) is not False; s.mus = float(f.get("musculo", FORCA.get(f.get("corpo", "heroi"), 1.0))) if s.rel else 0.0
         from . import malha as MM; MM.GROSSO[0] = 1 / f.get("detalhe", 1.0)
-        s._tronco(r.get("tronco", {}), r.get("pernas", {})); s._bracos(r.get("tronco", {}), r.get("maos", {})); s._pernas(r.get("pernas", {}), r.get("pes", {})); s._cabeca(); Cabelo(s, f.get("cabelo", {})); [s._extra(e) for e in r.get("extras", [])]
+        if s.robo:   # corpo inteiro modelado no Sculta
+            q = f["modelo"]; c = {k: q[v] for k, v in (("c1", "cor"), ("c2", "cor2"), ("c3", "cor3"), ("luz", "luz")) if q.get(v)}; s.partes += [m for m, _ in SC.no_corpo(q["modelo"], md, c, q.get("sem", ()))] + SC.dedos(md, q.get("cor_mao", "#3a3f4c"))
+        else: s._tronco(r.get("tronco", {}), r.get("pernas", {})); s._bracos(r.get("tronco", {}), r.get("maos", {})); s._pernas(r.get("pernas", {}), r.get("pes", {})); s._cabeca(); Cabelo(s, f.get("cabelo", {})); [s._extra(e) for e in r.get("extras", [])]
+        if f.get("armadura"): q = f["armadura"]; c = {k: q[v] for k, v in (("c1", "cor"), ("c2", "cor2"), ("c3", "cor3"), ("luz", "luz")) if q.get(v)}; pl = SC.no_corpo(q["modelo"], md, c, q.get("sem", ())); SC.acomoda(s.partes, pl, md); s.partes += [m for m, _ in pl]
         MM.GROSSO[0] = 1.0; m = junta(s.partes); s.m = m; c = np.empty(len(s.correntes), object); c[:] = s.correntes; np.savez(arq, cor=c, nos=s.nos, **{a: getattr(m, a) for a in Malha.CAMPOS + ("f",)}); m.g = m.g + (m.g > 0) * g
     def por(s, m, grupo): m.g[:] = grupo; s.partes.append(m); return m
     # ---- tronco
@@ -53,6 +57,7 @@ class Personagem:
         if not nu:   # a pele só aparece no pescoço
             base = s._recorta(base, v[:, 2] > md.z_ombro - .02)
         elif s.mus: s._esculpe_tronco(base, musculos_tronco(base.v, md, s.mus, k["busto"]))
+        if nu and p.get("tipo", "calca") not in ("saia", "nenhuma"): base = s._recorta(base, base.v[:, 2] > z + .030)   # por baixo da calça não tem pele para furar
         s.por(base, 1)
         if tipo == "nu": pass
         elif tipo in ("camiseta", "regata", "top", "colante", "gola"):

@@ -21,7 +21,8 @@ def preparar(blender=False):
     if (r.returncode or not shutil.which("ffmpeg")) and shutil.which("apt-get"): su = [] if os.geteuid() == 0 else ["sudo"]; roda(*su, "apt-get", "update", "-qq", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); roda(*su, "apt-get", "install", "-y", "-qq", *GLX, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); r = roda(PY, "-c", t, capture_output=True, text=True)
     if r.returncode: raise SystemExit("O desenhista 3D não abriu: " + r.stderr[-400:])
     if not shutil.which("ffmpeg"): raise SystemExit("Falta o ffmpeg. Instale com o gerenciador do sistema.")
-    print("Estúdio pronto. Desenhando com:", r.stdout.strip())
+    sc = roda(PY, "-c", f"import sys;sys.path.insert(0,{AQ!r});from epico import sculta;print(sculta.instala() or '')", capture_output=True, text=True).stdout.strip()
+    print("Estúdio pronto. Desenhando com:", r.stdout.strip()); print(f"Modelador 3D: {sc}" if sc else "Sculta não instalado (precisa do Node). Os modelos prontos funcionam; só criar modelo novo que não.")
 def main():
     p = argparse.ArgumentParser(description="Estúdio Épico"); s = p.add_subparsers(dest="c", metavar="comando"); A = lambda n, h: s.add_parser(n, help=h)
     a = A("preparar", "instala tudo (uma vez por máquina)"); a.add_argument("--blender", action="store_true")
@@ -36,6 +37,8 @@ def main():
     a = A("guardar", "guarda os personagens do filme para os próximos (personagens/nome.json)"); a.add_argument("pasta"); a.add_argument("nomes", nargs="*")
     for n, h in (("rascunho", "vídeo bem rápido e feio, para ver o ritmo"), ("previa", "vídeo pequeno com som"), ("filme", "vídeo final em alta")): a = A(n, h); a.add_argument("pasta"); a.add_argument("--tempo-max", type=float, default=None, help="para em N segundos e guarda o que fez"); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--obreiros", type=int); a.add_argument("--media", action="store_true", help="1280 de altura em vez de 1920"); a.add_argument("--sem-musica", action="store_true", help="outra versão só com falas e efeitos (rápida, depois do vídeo pronto)")
     a = A("som", "só o som (som.mp3) e a lista do que toca; ajusta volumes"); a.add_argument("pasta"); a.add_argument("--volumes", help="voz=100,efeitos=90,ambiente=80,musica=60")
+    a = A("modelo", "modelos do Sculta: sem nome lista; com nome faz a foto (modelo-nome.jpg)"); a.add_argument("nome", nargs="?"); a.add_argument("-o")
+    a = A("movimento", "movimentos reais: sem nome lista; com nome do banco ou arquivo.bvh[:de:ate] faz a tira de quadros"); a.add_argument("nomes", nargs="*"); a.add_argument("-o", default="movimentos.jpg")
     a = A("musica", "acha as explosões de uma música"); a.add_argument("arquivo")
     a = A("pagina", "página do estúdio para a pessoa assistir e pedir mudanças (estudio.html)"); a.add_argument("pasta")
     a = A("blend", "abre a cena no Blender (cena.blend, tudo animado)"); a.add_argument("pasta"); a.add_argument("--cena", type=int, default=1); a.add_argument("--glb", action="store_true")
@@ -60,6 +63,15 @@ def main():
         B = blocos(L, marcas=o.marcas); T = "\n\n\n".join(f"=== {c} ===\n\n{t}" for q, c, t in B); open(J("falas-para-copiar.txt"), "w", encoding="utf-8").write(T + "\n"); print(T); print(f"\n({len(L)} falas de {len(B)} personagens, uns {sum(len(t) for _, t, _ in L) / 15:.0f} s de voz. Salvo em {os.path.abspath(J('falas-para-copiar.txt'))})")
     elif o.c == "ouvir":
         from epico.voz import ouvir; os.makedirs(J("audio"), exist_ok=True); [shutil.copy(a, J("audio")) for a in o.arquivos if os.path.abspath(os.path.dirname(a)) != os.path.abspath(J("audio"))]; ouvir(d, [os.path.join(d, "audio", os.path.basename(a)) for a in o.arquivos] or None, not o.sem_apertar)
+    elif o.c == "modelo":
+        from epico import sculta as SC
+        if not o.nome: print("Modelos prontos:", ", ".join(SC.lista())); return
+        from epico.vitrine import modelo; print("Pronto:", os.path.abspath(modelo(o.nome, o.o)))
+    elif o.c == "movimento":
+        from epico import clipes as CL
+        if not o.nomes:
+            T = {}; [T.setdefault(c.m.get("tipo", "solto"), []).append(n) for n, c in CL.banco().items()]; [print(f"{t}: {', '.join(sorted(n))}\n") for t, n in T.items()]; return
+        from epico.vitrine import movimento; print("Pronto:", os.path.abspath(movimento(o.nomes, o.o)))
     elif o.c == "musica": from epico.musica import explosoes; from epico.voz import carregar; x = carregar(o.arquivo, 48000, 2).T; print(f"{x.shape[1] / 48000:.1f} s. Explosões (da mais forte para a mais fraca): {explosoes(x, 4)}")
     else:
         from epico import render as R
