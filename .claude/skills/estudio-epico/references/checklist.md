@@ -20,7 +20,7 @@ Passe antes de mostrar qualquer coisa. Olhe a folha de quadros em tamanho cheio;
 14. A mesma roupa, arma e machucado continuam de um plano para o outro.
 
 **C. Luta e destruição**
-15. Golpe tem preparo, contato e recuo; o punho encosta mesmo.
+15. Golpe tem preparo, contato e recuo; o punho encosta mesmo (`conferir` mede, `quadros --partes` mostra).
 16. No contato: luz, pó, onda, tremida e som no mesmo quadro.
 17. Quem apanha vai para o lado certo, com peso.
 18. O que foi atingido fica quebrado até o fim da cena.

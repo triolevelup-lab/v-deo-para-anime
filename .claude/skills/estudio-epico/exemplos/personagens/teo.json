@@ -1,0 +1,32 @@
+{
+ "nome": "teo",
+ "corpo": "esguio",
+ "pele": "pele2",
+ "energia": "#63d6a0",
+ "rosto": {
+  "cor_olho": "#3a8a5a"
+ },
+ "cabelo": {
+  "tipo": "curto",
+  "cor": "#c8843a"
+ },
+ "roupa": {
+  "tronco": {
+   "tipo": "moletom",
+   "cor": "#4ab08a",
+   "cor2": "#ffffff"
+  },
+  "pernas": {
+   "tipo": "calca",
+   "cor": "#3a3f5a"
+  },
+  "pes": {
+   "tipo": "tenis",
+   "cor": "#ffffff",
+   "cor2": "#4ab08a"
+  },
+  "extras": [
+   "fones"
+  ]
+ }
+}

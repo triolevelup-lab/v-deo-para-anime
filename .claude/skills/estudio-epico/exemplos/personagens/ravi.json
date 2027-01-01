@@ -1,0 +1,44 @@
+{
+ "nome": "ravi",
+ "corpo": "heroi",
+ "pele": "pele3",
+ "energia": "#ffb52e",
+ "rosto": {
+  "olho": "heroi",
+  "cor_olho": "#ff9a1e"
+ },
+ "cabelo": {
+  "tipo": "espetado",
+  "cor": "#2a1c1a",
+  "ponta": "#ff7a1e"
+ },
+ "roupa": {
+  "tronco": {
+   "tipo": "jaqueta",
+   "cor": "#1f6fd0",
+   "cor2": "#f4f0e6",
+   "camisa": "#f4f0e6"
+  },
+  "pernas": {
+   "tipo": "cargo",
+   "cor": "#33384a"
+  },
+  "pes": {
+   "tipo": "bota",
+   "cor": "#3a2a24",
+   "cor2": "#ffb52e"
+  },
+  "maos": {
+   "tipo": "luva",
+   "cor": "#1e1e26",
+   "meio": 1
+  },
+  "extras": [
+   "cinto",
+   {
+    "tipo": "cachecol",
+    "cor": "#ff8a1e"
+   }
+  ]
+ }
+}

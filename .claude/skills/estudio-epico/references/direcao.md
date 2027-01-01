@@ -38,6 +38,8 @@ Passada, respiração, piscada, peso, cabelo e pano são automáticos. O seu tra
 ## 4. Lutar
 `a.golpe(nome, alvo, t, forca, esq=False, reage="auto")`: **t é o instante do contato**. O preparo, a aproximação, a reação do outro, a luz, o pó, o som, a tremida e o micro congelamento saem sozinhos.
 - Nomes: direto, jab, gancho, uppercut, martelo, chute_alto, chute_frontal, joelhada, giratorio, voadora, corte.
+- **Onde pega** (`parte=`): cabeca, queixo, pescoco, peito, barriga, quadril, braco, antebraco, mao, coxa, canela, pe. Sem dizer o lado, pega o mais perto; com D ou E no fim (`"coxaE"`), aquele. Cada pessoa tem uma caixa de acerto por parte do corpo, medida na roupa dela: o punho para na pele do outro, o lutador acerta a distância sozinho, estica o braço e salta se o alvo for alto. Cada parte reage do seu jeito: cabeça chicoteia, peito arqueia, barriga dobra, braço gira o corpo, perna cede, e chute na perna com força 6 ou mais derruba.
+- Lutadores de tamanhos diferentes: gigante contra pequeno funciona, mas dê .4 s antes do golpe para o salto caber.
 - Força: 2 a 3 toque, 5 normal, 7 forte, 9 ou 10 decide a luta.
 - Ritmo bom: dois ou três golpes a cada .22 a .35 s, pausa de .5 s, um golpe grande.
 - Distância acima de 3 m: antes, `a.anda(..., jeito="disparada")` ou `voadora`.
@@ -47,6 +49,8 @@ h = b + 1.2
 kai.golpe("chute_frontal", drex, h, 9, reage=None)
 fim = drex.arremessado((3, 22, 4), h + .01, ate=.5)   # velocidade em m/s; ate = bate em algo depois de .5 s e desaba
 ```
+- Tiro, raio ou lâmina em alguém: `a.atingido(de, ate, t)` devolve `(parte, ponto)` da primeira parte no caminho, ou `None` se passou reto. Use para pôr a faísca e a reação no lugar exato: `p = a.atingido(x, y, t); a.apanha(dir, t, 5, p[0])`.
+- **Conferir o movimento:** `$E quadros <filme> --partes -t ...` mostra o mundo cinza, cada parte do corpo de uma cor (direita em azul e roxo, esquerda em vermelho e rosa), as caixas de acerto e um alvo vermelho no ponto do toque. É onde se vê perna trocada, braço que atravessa e soco que passa longe.
 - Defesa: `b.posa("bracos_cruzados", t - .2, 1)`, ou desvio: `b.acao`/`b.anda(..., jeito="recuar")` e o golpe com `reage=None`.
 - Levantar: `a.levanta(t)`. Vários lutadores: dê a cada um um par e uma região, e alterne os planos; figurante usa `detalhe=.5` na ficha.
 - Os dois socos se encontrando: um `golpe` de cada no mesmo t com `avanca=False, reage=None`, mais `c.fx.onda(t, p, 12, 1.5)`.
@@ -114,10 +118,11 @@ Para tempos de cenas seguintes: `f.cenas[1].ini + f.cenas[1].filme(t)`.
 **Entrar e sair de um prédio pela porta**
 ```python
 k = c.predio((0, 12), larg=12, andares=3, frente=180)       # parede da frente em y = 12 - 4.25
-q = a.anda((0, 6.9), t, jeito="andar"); q = a.anda((0, 10.5), q)   # a porta fica no meio da fachada
-c.plano(c.cam.segue(a, tras=3, lado=.5), ate=q - 1); c.plano(c.cam.dentro(a), ate=q + 1.5)
+q = c.entra(a, k, t); pas = c.passou                        # anda até a porta, ela abre, ele entra, ela fecha
+c.plano(c.cam.segue(a, tras=3, lado=.5), ate=pas); c.plano(c.cam.dentro(a), ate=q + 1.5)   # corte no batente
+q2 = c.sai(a, k, q + 2, jeito="correr", ate=(4, 2)); c.plano(c.cam.corpo(a, 30), ate=q2)
 ```
-Confira no quadro se a porta está em x = 0; se ele raspar na parede, ajuste o x do caminho.
+A porta não fica no meio da fachada: nunca chute a posição, use `c.entra`, `c.sai` e `c.porta(k)` (`.rua`, `.p`, `.dentro`). Móveis e paredes de dentro abrem caminho para quem passa. `c.abre_porta(k, t0, t1)` deixa aberta. `c.luz_dentro = 1.5` clareia o interior. Andar por uma parede inteira aparece no `conferir`.
 
 **Arremessado por dentro do prédio, e volta explodindo a parede:** veja `exemplos/a-fenda/filme.py`, do comentário "a luta" até "de dentro do prédio para fora".
 

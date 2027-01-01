@@ -51,7 +51,7 @@ c.plano(c.cam.na_mao(c.cam.fixa((6.0, -11.0, 1.5), (12.5, 12, 7.0), 66)), ate=fi
 # ---------- 2. a dimensão
 d = f.cena("dimensão", "dimensao"); d.dimensao(); R, M = d.ator(RAVI, (-5, 0, 5.6), olha=(7, 0), base="flutuar"), d.ator(MORVO, (5, 0, 6), olha=(-7, 0), base="flutuar")
 R.aura(0, 9, "#ffb52e", .8); M.aura(0, 9, "#a03cff", .7); R.rosto("furia", 0); M.rosto("furia", 0); z = 1.75; R.voa((-.5, 0, 6), .95, z - .95, curva="entra"); M.voa((.5, 0, 6.1), .95, z - .95, curva="entra")
-R.golpe("direto", M, z + .05, 7, avanca=False, reage=None); M.golpe("direto", R, z + .05, 7, avanca=False, reage=None); d.fx.onda(z + .05, (0, 0, 6.6), 12, 1.6); d.fx.explosao(z + .05, (0, 0, 6.6), 1.0, "branco", brilho=5); d.tela(z + .05, .09, clarao=1)
+R.golpe("direto", M, z + .05, 7, avanca=False, reage=None); M.golpe("direto", R, z + .05, 7, avanca=False, reage=None); d.fx.onda(z + .05, (0, 0, 6.6), 12, 1.6); d.fx.explosao(z + .05, (0, 0, 6.6), .5, "branco", brilho=5); d.tela(z + .05, .09, clarao=1)
 y = z + .75; [R.golpe(g_, M, y + .24 * i, 4, reage=None, esq=bool(i % 2)) for i, g_ in enumerate(("direto", "jab", "gancho"))]; M.rosto("dor", y)
 q = d.fala(R, V[8], y + .85, olha=M); w = q + .30; R.golpe("martelo", M, w, 10, reage=None); pc = M.arremessado((1.5, 0, -30), w + .01, grav=1.0); pi_ = w + .19; d.cratera(pi_, (1.2, 0, 0), 4.5, 1.2); d.fx.explosao(pi_, (1.2, 0, .4), 2.6, "roxo"); d.fx.onda(pi_, (1.2, 0, 0), 18, 1.5); R.voa((-2.2, -.6, 0), pi_ + .9, 1.0, chega="confiante")
 d.plano(d.cam.fixa((-.5, -19, 3.4), (0, 0, 7.4), 64), ate=.95); d.plano(d.cam.segue(R, tras=3.0, lado=1.1, alto=.9), ate=z - .12); d.plano(d.cam.fixa((0, -6.4, 5.7), (0, 0, 6.5), 54), ate=y - .2, lento=(z, z + .22, .2))

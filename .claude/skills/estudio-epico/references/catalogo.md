@@ -18,11 +18,13 @@ KAI = dict(nome="kai", corpo="heroi", altura=1.78, pele="pele3", energia="#35b8f
 | rosto (extras) | `cicatriz=1` ou `"e"`, `sardas=1`, `barba="rala"`, `"bigode"`, `"cavanhaque"`, `"cheia"`, `presas=1`, `brilha=1` (olho aceso), `marca="#ff3b5c"` (riscos no rosto), `pupila`, `esclera` |
 | cabelo.tipo | espetado, chama, curto, chanel, longo, rabo, marias, coque, moicano, raspado, black, cachos, dreads, careca · `ponta` (cor da ponta), `volume`, `comprimento`, `franja`: espeta, lado, reta, aberta |
 | tronco.tipo | camiseta, regata, top, colante, gola, jaqueta, casaco, moletom, quimono, traje, armadura, terno, nu · `cor`, `cor2`, `camisa`, `manga` (0 a 1), `couro=1` |
-| pernas.tipo | calca, cargo, larga, bermuda, short, saia |
+| pernas.tipo | calca, cargo, larga, colante, bermuda, short, saia |
 | pes.tipo | tenis, bota, botona, sapato, canoalto, espacial, sandalia, descalco |
 | maos | `dict(tipo="luva", cor=..., meio=1)` (meio = sem dedos), `bracal=1` |
 | extras | cinto, faixa, capa, cachecol, ombreira, bandana, oculos, visor, mascara, bone, chapeu, coroa, fones, orelhas, capacete, mochila, espada_costas, asas, rabo_animal, brinco. Cada um aceita `dict(tipo=..., cor=..., cor2=...)` |
-| outros | `orelha="elfo"`, `chifres=1`, `detalhe=.5` (figurante leve) |
+| outros | `orelha="elfo"`, `chifres=1`, `detalhe=.5` (figurante leve), `musculo=` 0 a 1.5 (quanto o corpo é marcado), `relevo=False` (roupa lisa) |
+
+A roupa é feita em camadas com relevo de verdade: bolso, zíper, botão, lapela, placa, barra, costura, dobra de tecido e músculo por baixo. Isso sai sozinho do tipo escolhido. `$E partes <filme>` mostra o corpo de cada um montado por partes coloridas, com nome e caixa de acerto.
 
 Cores: `"#rrggbb"` ou nome: preto, branco, cinza, grafite, vermelho, vinho, laranja, amarelo, dourado, verde, musgo, menta, azul, marinho, ciano, roxo, lilas, rosa, marrom, bege, creme, jeans.
 
@@ -49,14 +51,14 @@ Combinam: marte+marte, alien+alien, lava+lava, lua+espaco, ilhas+dimensao_luz, s
 - **Bases** (como fica parado): parado, luta, guarda_baixa, guarda_vilao, confiante, bracos_cruzados, maos_cintura, triste, cansado, flutuar, e qualquer pose.
 - **Poses:** confiante, bracos_cruzados, maos_cintura, triste, cansado, guarda, guarda_baixa, guarda_vilao, poder, carrega_lado, dispara_frente, aponta, ergue_mao, maos_cabeca, comemora, da_ombros, explica, pensa, recua_medo, ajoelhado, pouso, agachado, impulso, salto, no_ar, caindo, flutua, voo, voo_rapido, arremesso, arremesso_aberto, deitado, brucos, sentado, cravado, garganta, enforcado.
 - **Gestos** (só braços): aponta, explica, ergue_mao, da_ombros, maos_cabeca, comemora, bracos_cruzados, pensa, acena, nega, concorda.
-- **Golpes:** direto, jab, gancho, uppercut, martelo, chute_alto, chute_frontal, joelhada, giratorio, voadora, corte.
+- **Golpes:** direto, jab, gancho, uppercut, martelo, chute_alto, chute_frontal, joelhada, giratorio, voadora, corte. `parte=` cabeca, queixo, pescoco, peito, barriga, quadril, braco, antebraco, mao, coxa, canela, pe.
 
 ## Cores de energia
 azul, vermelho, dourado, roxo, verde, branco, rosa, laranja, negro, ou `"#rrggbb"`.
 
 ## Sons avulsos
 `c.som(nome, t, volume)` no tempo da cena, `f.som(nome, t, volume)` no tempo do filme.
-soco, sopro, lamina, metal, passo, pouso, tombo, quebra, explosao, tremor, carga, aura, feixe, choque, trovao, portal, teleporte, subida, suga, grave, lento, coracao, batida, pop, clique, brilho, moeda, sirene. Gravados: agua, chiado, chuva, chuva_forte, fogo, gota, panico, pop3, torcida, trovao. Ambientes saem sozinhos do lugar e do clima.
+soco, sopro, lamina, metal, passo, pouso, tombo, quebra, explosao, tremor, carga, aura, feixe, choque, trovao, portal, teleporte, subida, suga, grave, lento, coracao, batida, pop, clique, brilho, moeda, sirene, porta, bate_porta. Gravados: agua, chiado, chuva, chuva_forte, fogo, gota, panico, pop3, torcida, trovao. Ambientes saem sozinhos do lugar e do clima.
 `subida` antes de um golpe e `grave` no impacto dão peso. `coracao` pede silêncio em volta.
 
 ## Música

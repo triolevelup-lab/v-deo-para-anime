@@ -12,7 +12,7 @@ void main(){
  if(k==0){ro=.45;A*=.95+.1*no(p*4.);}
  else if(k==1){float t=sin(u.x*900.)*sin(u.y*900.);A*=.93+.12*fbm(p*7.)+.035*t*smoothstep(4.,1.,d);ro=.92;sp=.02;ti=1.;}
  else if(k==2){A*=vec3(1.)+vec3(.02,-.015,-.02)*(no(p*9.)-.5);ro=.5;sp=.06;ti=2.;}
- else if(k==3){li=mix(.55,1.,smoothstep(.34,.62,aux));float f=no(vec3(vR.x*42.,vR.y*3.,1.))*.6+no(vec3(vR.x*90.,vR.y*5.,4.))*.4;A*=mix(.62,1.18,smoothstep(0.,.9,aux))*(.8+.4*f);float b=dot(N,normalize(V+vec3(0.,0.,.75)));float h=smoothstep(.845,.875,b+.05*(f-.5))*smoothstep(.975,.94,b+.06*(f-.5));A=mix(A,A*1.5+.10,h*.75);ro=.4;sp=.1;ti=1.;}
+ else if(k==3){li=mix(.55,.82,smoothstep(.34,.70,aux));float f=no(vec3(vR.x*42.,vR.y*3.,1.))*.6+no(vec3(vR.x*90.,vR.y*5.,4.))*.4;A*=mix(.62,1.18,smoothstep(0.,.9,aux))*(.8+.4*f);float b=dot(N,normalize(V+vec3(0.,0.,.75)));float h=smoothstep(.845,.875,b+.05*(f-.5))*smoothstep(.975,.94,b+.06*(f-.5));A=mix(A,A*1.5+.10,h*.75);ro=.4;sp=.1;ti=1.;}
  else if(k==4){A*=.85+.25*no(p*vec3(3.,3.,26.));ro=mix(.22,.55,aux)+.15*(no(p*6.)-.5);sp=1.;}
  else if(k==5)concreto(p,u);
  else if(k==6)tijolo(u,A,vec3(.42,.39,.35));

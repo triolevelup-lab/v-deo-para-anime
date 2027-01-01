@@ -1,0 +1,31 @@
+{
+ "nome": "duda",
+ "corpo": "crianca",
+ "pele": "pele4",
+ "energia": "#ffd24a",
+ "rosto": {
+  "olho": "doce",
+  "cor_olho": "#8a4a1e"
+ },
+ "cabelo": {
+  "tipo": "cachos",
+  "cor": "#3a221a",
+  "ponta": "#8a4a2a"
+ },
+ "roupa": {
+  "tronco": {
+   "tipo": "camiseta",
+   "cor": "#ffd24a",
+   "cor2": "#ff6a4a"
+  },
+  "pernas": {
+   "tipo": "short",
+   "cor": "#3f8ad0"
+  },
+  "pes": {
+   "tipo": "tenis",
+   "cor": "#ff6a4a",
+   "cor2": "#ffffff"
+  }
+ }
+}

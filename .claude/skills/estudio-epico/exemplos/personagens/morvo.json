@@ -1,0 +1,46 @@
+{
+ "nome": "morvo",
+ "corpo": "atleta",
+ "altura": 2.12,
+ "pele": "#9a8ac0",
+ "energia": "#a03cff",
+ "rosto": {
+  "olho": "severo",
+  "cor_olho": "#ff2f6a",
+  "presas": 1,
+  "brilha": 1
+ },
+ "cabelo": {
+  "tipo": "longo",
+  "cor": "#e9e4f6",
+  "ponta": "#8a5ad8"
+ },
+ "roupa": {
+  "tronco": {
+   "tipo": "casaco",
+   "cor": "#1a1626",
+   "cor2": "#8a2fd0",
+   "camisa": "#2c1440",
+   "couro": 1
+  },
+  "pernas": {
+   "tipo": "calca",
+   "cor": "#15121e"
+  },
+  "pes": {
+   "tipo": "botona",
+   "cor": "#1b1620",
+   "cor2": "#8a2fd0"
+  },
+  "maos": {
+   "tipo": "luva",
+   "cor": "#3a1a5a"
+  },
+  "extras": [
+   {
+    "tipo": "ombreira",
+    "cor": "#5a2a8a"
+   }
+  ]
+ }
+}

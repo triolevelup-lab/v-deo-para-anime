@@ -30,13 +30,14 @@ Leia `references/roteiro.md`. Com uma ideia na mão, devolva **uma proposta fort
 Não fique parado: faça as etapas 3 e 4 com o tempo estimado enquanto ela grava.
 
 ### 3. Elenco ✋
-Escreva as fichas em `filme.py` (`references/catalogo.md`), rode `$E elenco`, **olhe** a imagem, corrija e mande. Cada um com silhueta, cor e cabelo que se reconhecem de longe, até em preto.
+Escreva as fichas em `filme.py` (`references/catalogo.md`), rode `$E elenco`, **olhe** a imagem, corrija e mande. Cada um com silhueta, cor e cabelo que se reconhecem de longe, até em preto. `$E partes` mostra o mesmo elenco montado por partes coloridas, com nomes e caixas de acerto: bom para quem quer ver como o corpo é feito.
 
 ### 4. Direção e quadros ✋
 Leia `references/direcao.md` e escreva `filme.py`. Depois, nesta ordem, até você mesmo aprovar:
 ```
-$E conferir estudio/<filme>          # rosto fora do quadro, fala sem plano, gente atravessada, plano longo
+$E conferir estudio/<filme>          # rosto fora do quadro, fala sem plano, golpe que não encosta, parede atravessada
 $E quadros estudio/<filme>           # folha com 2 quadros por plano; -t 3.1,3.3,3.5 para olhar um golpe de perto
+$E quadros estudio/<filme> --partes -t 3.1,3.3,3.5   # o mesmo com cada braço e perna de uma cor: toda luta passa por aqui
 ```
 Abra a folha e passe a lista `references/checklist.md`. O normal é precisar de 2 ou 3 voltas: a primeira versão sempre tem um plano errado. Mande a folha e um resumo de uma linha por cena.
 
@@ -81,6 +82,7 @@ Parou no tempo? Rode de novo: continua de onde estava. Mudou um plano? Só ele �
 | "muda aos 12 segundos", "o plano 5" | `$E quadros -t 11.5,12,12.5`, ache o plano, mude, confira, renderize |
 | manda uma música | `f.musica("arquivo.mp3", drop=<segundo do maior golpe>)`; `$E musica arquivo.mp3` acha as explosões. Diga uma vez que publicar exige ter direito à música |
 | "abaixa a música" | `$E som --volumes` e o mesmo comando de render: leva segundos |
+| "quero ver o corpo por partes", "hitbox" | `$E partes` e `$E quadros --partes` |
 | "cria um personagem", manda foto de um desenho | ficha nova, `$E elenco`, ajuste, `guardar` |
 | "estilo Roblox", "boneco de bloco" | `corpo="bloco"` nas fichas; o resto é igual |
 | "faz deitado para o YouTube" | `Filme(..., "horizontal")` e `conferir`: as câmeras se reajustam |

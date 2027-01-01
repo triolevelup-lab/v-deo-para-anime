@@ -42,6 +42,14 @@ def confere(f, avisa=print, altura=300):
             fu = a._fundo(g["arma"], b, g["parte"], g["dir"], g["t"]); na = NOMES_PARTES[g["parte"].rstrip("DE")].lower() if g["parte"].rstrip("DE") in NOMES_PARTES else g["parte"]
             if fu < -.05 * b.esc: falha(3, c.ini + c.filme(g["t"]), f"{a.nome} erra {b.nome} por {-fu * 100:.0f} cm ({g['nome']} em {na}): aproxime os dois ou use avanca=True")
             elif fu > .12 * b.esc: falha(2, c.ini + c.filme(g["t"]), f"o golpe de {a.nome} afunda {fu * 100:.0f} cm em {b.nome} ({g['nome']} em {na})")
+        for g in c.golpes:   # o golpe tem de ser visto: ponto do toque e os dois rostos dentro do quadro
+            tf = c.filme(g["t"]); b = g["em"]
+            if tf is None: falha(4, c.ini, f"o golpe {g['nome']} de {g['de'].nome} acontece num tempo que nenhum plano mostra"); continue
+            p = c._p(tf); tl = lim(tf - p.f0, 0, p.dur); w = p.mundo(tl); C = c.camera(p, tl); C.asp = P.W / P.H; fora = lambda q, m=.03: not (q[2] > .1 and m < q[0] < 1 - m and m < q[1] < 1 - m); X = C.tela(g["p"])
+            if fora(X): falha(5, c.ini + tf, f"o golpe {g['nome']} de {g['de'].nome} acontece fora do quadro: use c.cam.dois(a, b)")
+            else:
+                for q in (g["de"], b):
+                    if isinstance(q, type(g["de"])) and fora(C.tela(q.peito(w)), .0) and getattr(p.cam, "esconde", None) is not q: falha(2, c.ini + tf, f"no golpe {g['nome']} não se vê {q.nome}: abra o quadro ou use c.cam.dois(a, b)"); break
         W = np.arange(0, c.fim, .25)
         for i, a in enumerate(c.atores):
             for b in c.atores[i + 1:]:
