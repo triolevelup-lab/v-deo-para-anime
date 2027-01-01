@@ -116,6 +116,11 @@ def som(nome, *a, **k):
     q = (nome, a, tuple(sorted(k.items())))
     if q not in _g:
         x = SONS[nome](*a, **k) if nome in SONS else AMB[nome](*a, **k) if nome in AMB and a else gravado(nome) if tem(nome) else None
-        if x is None: raise SystemExit(f'Não conheço o som "{nome}". Existem: {", ".join(sorted(list(SONS) + list(AMB) + [f[:-4] for f in os.listdir(PASTA) if f.endswith(".mp3")]))}')
+        if x is None: existe(nome)
         _g[q] = (x / (np.abs(x).max() + 1e-9)).astype(np.float32)
     return _g[q]
+def existe(nome):
+    """Para com uma mensagem clara quando o nome do som não existe (o filme chama ao ler o roteiro, não só no fim do render)."""
+    T = {*SONS, *(f[:-4] for f in os.listdir(PASTA) if f.endswith(".mp3"))}
+    if nome not in T: raise SystemExit(f'Não conheço o som "{nome}". Existem: {", ".join(sorted(T))}')
+    return nome

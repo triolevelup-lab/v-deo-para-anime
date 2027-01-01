@@ -10,6 +10,7 @@ from .camera import Cams
 from .corpo import O, MAT, espada
 from . import hitbox as HB
 from .voz import Fala, carrega_falas
+from .timbre import existe
 TAM = dict(vertical=(1080, 1920), horizontal=(1920, 1080), quadrado=(1080, 1080))
 def ficha(nome, pasta=None, **muda):
     """Personagem guardado (estudio.py guardar). Procura em ../personagens, ./personagens e nos exemplos da skill. muda: troca partes, ex. roupa=..."""
@@ -28,7 +29,7 @@ class Filme:
     def cena(s, nome="", clima="dia", **k): c = Cena(s, nome, clima, **k); s.cenas.append(c); return c
     def texto(s, txt, t, dur=2.0, estilo="titulo", cor_="#ffffff", y=None): s.textos.append((t, dur, txt, estilo, cor_, y)); return s
     def musica(s, estilo, t=0.0, ate=None, volume=1.0, **k): s.musicas.append(dict(estilo=estilo, t=t, ate=ate, vol=volume, **k)); return s
-    def som(s, nome, t, volume=1.0, **k): s.sons.append((t, nome, volume, k)); return s
+    def som(s, nome, t, volume=1.0, **k): s.sons.append((t, existe(nome), volume, k)); return s
     def narracao(s, v, t):
         """Voz sem personagem na tela (tempo do filme)."""
         s.narra.append((v, t)); return t + v.dur
@@ -400,5 +401,5 @@ class Cena(MU.Cenario):
         for a in s.atores:
             if a.visivel(w[0]) and a.visivel(w[1]): m = max([m] + [d(a.osso(o, w[0]), a.osso(o, w[1])) for o in ("cabeca", "maoD", "maoE", "peD", "peE", "quadril", "antebracoD", "antebracoE")])
         q = np.asarray(C[0].alvo, float); return max(m, .6 * d(q, q))
-    def som(s, nome, t, volume=.6, p=None, **k): s.sons.append((t, nome, volume, dict(k, p=p))); return s   # no tempo do mundo
+    def som(s, nome, t, volume=.6, p=None, **k): s.sons.append((t, existe(nome), volume, dict(k, p=p))); return s   # no tempo do mundo
     def funde(s, abre=.0, fecha=.0): s.trans = (abre, fecha); return s
