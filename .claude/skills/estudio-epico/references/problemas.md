@@ -12,11 +12,17 @@
 | rosto escuro | câmera no norte: passe para o sul, mude `ang` de sinal ou o clima |
 | câmera dentro da parede | `c.cam.dentro(a)`, ou `fixa` mais perto |
 | prédio não cai | dê força: `derruba(k, t, lado, parte=.9)`; quebra pequena não derruba estrutura boa, como na vida |
+| "física: 12 de 40 s" andando devagar | é normal em destruição grande: fica guardada e só refaz se a ação mudar. Enquanto ajusta câmera, `quadros --sem-fisica` |
+| "O Sculta recusou o modelo" | leia a linha citada; erro comum é lista vazia em `add`, ou chamar de x uma variável de laço usada também como eixo |
+| não baixa o Sculta | libere registry.npmjs.org e instale o Node. Sem ele, os modelos prontos continuam funcionando |
 | preparo lento | menos prédios de verdade, `interior=False` nos que só aparecem por fora, `tam=1.6` (pedaços maiores), figurantes com `detalhe=.45` |
 | render lento | prévia para aprovar, `--media` (720x1280) se a pressa for grande, `--de` e `--ate` para um pedaço |
 | render parou | rode de novo: continua |
 
 Depois de trocar áudio, falas ou `filme.py`, só os trechos afetados são refeitos.
+
+## Sculta ou Blender?
+O Sculta (texto que vira sólido) faz armadura, arma, robô, veículo e peça de máquina. Ele **não anima** e não faz rosto nem pano. A animação é do motor do estúdio, com captura de movimento. O Blender entra para abrir a cena, ajustar à mão e fazer capa com luz física.
 
 ## Blender
 `$E preparar --blender` instala (uns 350 MB). Serve para:
@@ -41,3 +47,5 @@ Se mudar o motor, trabalhe numa cópia dele no diretório da pessoa, teste com `
 
 ## Origem do material
 Motor, personagens, músicas e efeitos: feitos para esta skill. Gravações em `sons/` são CC0 (`sons/creditos.json`). Fontes: licenças livres em `fontes/`.
+**Movimentos** (`motor/epico/movimentos.npz`): adaptados da base de captura da Carnegie Mellon, livre para pesquisa e para ir dentro de produto vendido. Crédito pedido por ela: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Versão BVH de Bruce Hahne. Só não se pode vender os dados em si, nem convertidos.
+**Sculta** (github.com/wrong-nebula/sculta): programa livre, licença MIT, baixado do npm pelo `preparar`. Os modelos em `motor/modelos/` foram feitos para esta skill.

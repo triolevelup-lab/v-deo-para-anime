@@ -234,14 +234,15 @@ class Cena(MU.Cenario):
             if e["k"] in ("golpe", "explode"): fo.append((e["p"], e["r"] * 1.15))
             elif e["k"] == "varre": ks = np.linspace(e["t"], e["t1"], max(3, int((e["t1"] - e["t"]) * 60))); P = [e["f"](t) for t in ks]; u = P[0]; fo.append((u, e["r"] * 1.7)); [fo.append((q, e["r"] * 1.7)) or (u := q) for q in P if dist(q, u) > .9]
             elif e["k"] == "feixe": a, b = np.asarray(e["f0"](e["t"]), float), np.asarray(e["f1"]((e["t"] + e["t1"]) / 2), float); n = int(dist(a, b) / .9) + 2; fo += [(a + (b - a) * q, e["r"] * 1.5) for q in np.linspace(0, 1, n)]
+        grande = any(a.esc > 2.5 for a in s.atores); fo = [(c_, r_) for c_, r_ in fo if r_ < 2.9] if grande else fo   # briga de gigante: blocos maiores, sem caco miúdo
         for q in s.predios:
-            p, k, _ = q; L = max(k.get("larg", 11), k.get("fundo", 8.5)) * .8 + 3; perto = [(c, r) for c, r in fo if math.hypot(c[0] - p[0], c[1] - p[1]) < L]; k = dict(k); k["cor_"] = k.pop("cor", k.get("cor_")); q[2] = PR.predio(F, p, cam=s._caminhos(p, k, fim), focos=perto[:60], sem=k.pop("sem", s.sem + len(fo) % 7), **k)
+            p, k, _ = q; (k.setdefault("tam", 1.9) if grande else None); L = max(k.get("larg", 11), k.get("fundo", 8.5)) * .8 + 3; perto = [(c, r) for c, r in fo if math.hypot(c[0] - p[0], c[1] - p[1]) < L]; k = dict(k); k["cor_"] = k.pop("cor", k.get("cor_")); q[2] = PR.predio(F, p, cam=s._caminhos(p, k, fim), focos=perto[:60], sem=k.pop("sem", s.sem + len(fo) % 7), **k)
         if F.malhas: F.lo = np.array([q.min(0) for q in F.pts]); F.hi = np.array([q.max(0) for q in F.pts])
         for e in F.ev:
             if e["k"] == "derruba" and isinstance(e["est"], tuple): e["est"] = s.predios[e["est"][1]][2]
         if F.ev or F.nest:
             [F.ator(lambda t, a=a: a.pos(t), .26 * a.esc, 1.0 * a.esc) for a in s.atores if F.nest]
-        t = time.time(); s.grv = F.simula(fim + .3, avisa=None) if F.malhas and F.ev else None
+        t = time.time(); s.grv = F.simula(fim + .3, avisa=avisa) if F.malhas and F.ev and not os.environ.get("EPICO_SEM_FISICA") else None
         if avisa and s.grv: avisa(f'  física da cena "{s.nome}": {len(F.malhas)} pedaços, {len(s.grv.mv)} se mexeram ({time.time() - t:.1f} s)')
         if s.grv: s.fx.da_fisica(s.grv, list(TIPOS))
         t = time.time(); [a.prepara(fim) for a in s.atores]
@@ -252,12 +253,17 @@ class Cena(MU.Cenario):
             if isinstance(g["em"], Ator) and g.get("arma"): g["p"] = g["de"].contato(g)
             if not g["fx"]: continue
             s.fx.impacto(g["t"], g["p"], g["dir"], g["forca"])
+            if g["de"].esc > 2.5: e = g["de"].esc; s.fx.faiscas(g["t"], g["p"], 70, 4.5 * e, "#ffc46a", -g["dir"], 1.2, (.35, 1.1), 6, .018 * e); s.fx.onda(g["t"], g["p"], 1.6 * e, .9); s.fx.clarao_luz(g["t"], g["p"], "#ffe0a8", 4 * e, 7, .3); s.fx.cacos(g["t"], g["p"], 16, 2.2 * e, "#50545e", -g["dir"], 1.1, (.02 * e, .05 * e), (1.0, 2.0), .1 * e); s.fx.tremor(g["t"], g["p"] * [1, 1, 0], .06 * e)
             if g["forca"] >= 6: s.fx.tela.append((g["t"], .22, dict(linhas=.55, aberra=.02)))
             if g["forca"] >= 8 and g["t"] - ul > 1.0: s.fx.tela.append((g["t"] - .004, .016, dict(impacto=2))); s.fx.tela.append((g["t"] + .0125, .03, dict(clarao=.35))); ul = g["t"]
         for a in s.atores:
             for t0, k, f in a.marcas:
-                if k == "pouso": s.fx.anel_poeira(t0, a.pos(t0), .2, 3.5 * f, int(12 * f), s.mat_chao if s.mat_chao in POEIRA else "concreto", (.15, .55 * f), .45, (.5, 1.1)); s.fx.tremor(t0, a.pos(t0), .12 * f)
+                if k == "passo":
+                    if a.esc > 2.5 and a.pos(t0)[2] - s.chao < .5: p_ = a.pos(t0); s.fx.anel_poeira(t0, p_, .18 * a.esc, 1.1 * a.esc, 20, s.mat_chao if s.mat_chao in POEIRA else "concreto", (.10 * a.esc, .30 * a.esc), .42, (.8, 1.8)); s.fx.tremor(t0, p_, .045 * a.esc)
+                elif k == "pouso" and a.esc > 2.5: s.fx.anel_poeira(t0, a.pos(t0), .3 * a.esc, 2.4 * a.esc, 60, s.mat_chao if s.mat_chao in POEIRA else "concreto", (.16 * a.esc, .5 * a.esc), .6, (1.2, 2.8)); s.fx.tremor(t0, a.pos(t0), .16 * a.esc)
+                elif k == "pouso": s.fx.anel_poeira(t0, a.pos(t0), .2, 3.5 * f, int(12 * f), s.mat_chao if s.mat_chao in POEIRA else "concreto", (.15, .55 * f), .45, (.5, 1.1)); s.fx.tremor(t0, a.pos(t0), .12 * f)
                 elif k == "salto": s.fx.poeira(t0, a.pos(t0), 6, .3, 1.6, s.mat_chao if s.mat_chao in POEIRA else "concreto", tam=(.12, .5), a=.4, vida=(.5, 1.0))
+                elif k == "tombo" and a.esc > 2.5: s.fx.anel_poeira(t0, a.pos(t0), .5 * a.esc, 2.0 * a.esc, 60, s.mat_chao if s.mat_chao in POEIRA else "concreto", (.18 * a.esc, .5 * a.esc), .6, (1.2, 2.8)); s.fx.tremor(t0, a.pos(t0), .14 * a.esc)
                 elif k == "tombo": s.fx.anel_poeira(t0, a.pos(t0), .4, 5, 22, s.mat_chao if s.mat_chao in POEIRA else "concreto", (.25, .9), .55, (.7, 1.6)); s.fx.tremor(t0, a.pos(t0), .35)
                 elif k == "arranque": s.fx.poeira(t0, a.pos(t0), 10, .3, 4, s.mat_chao if s.mat_chao in POEIRA else "concreto", d=-a.frente(t0), abre=.5, tam=(.15, .8), a=.5, vida=(.5, 1.1)); s.fx.rastro(t0, t0 + .22, lambda t, a=a: a.peito(t), "branco", .30 * a.esc, .12, 8, .25)
                 elif k == "arrasta" and f > .25: s.fx.poeira(t0, a.pos(t0), 8, .3, 2, s.mat_chao if s.mat_chao in POEIRA else "concreto", tam=(.12, .6), a=.45, vida=(.5, 1.2), ao_longo=.25)

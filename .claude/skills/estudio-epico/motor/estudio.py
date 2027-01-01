@@ -31,7 +31,7 @@ def main():
     a = A("ouvir", "entende os áudios que a pessoa mandou e casa com as falas"); a.add_argument("pasta"); a.add_argument("arquivos", nargs="*"); a.add_argument("--sem-apertar", action="store_true")
     a = A("elenco", "ficha de cada personagem (elenco.jpg)"); a.add_argument("pasta")
     a = A("partes", "corpo colorido por partes, com nomes e hitbox (partes.jpg)"); a.add_argument("pasta"); a.add_argument("nomes", nargs="*")
-    a = A("quadros", "folha de quadros (quadros.jpg)"); a.add_argument("pasta"); a.add_argument("-t", help="tempos em segundos: 1.2,3,4.5"); a.add_argument("-n", type=int); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--altura", type=int); a.add_argument("-o", default=None); a.add_argument("--partes", action="store_true", help="corpo colorido por partes e hitbox, para conferir o movimento de cada braço e perna")
+    a = A("quadros", "folha de quadros (quadros.jpg)"); a.add_argument("pasta"); a.add_argument("-t", help="tempos em segundos: 1.2,3,4.5"); a.add_argument("-n", type=int); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--altura", type=int); a.add_argument("-o", default=None); a.add_argument("--partes", action="store_true", help="corpo colorido por partes e hitbox, para conferir o movimento de cada braço e perna"); a.add_argument("--sem-fisica", action="store_true", help="não calcula a destruição: folha bem mais rápida para acertar câmera e atuação")
     a = A("quadro", "um quadro grande (quadro.png)"); a.add_argument("pasta"); a.add_argument("t", type=float); a.add_argument("--altura", type=int, default=1920)
     a = A("conferir", "confere rosto, enquadramento, cortes e falas (e o MP4, com --video)"); a.add_argument("pasta"); a.add_argument("--video", nargs="?", const="", help="confere também o vídeo pronto")
     a = A("guardar", "guarda os personagens do filme para os próximos (personagens/nome.json)"); a.add_argument("pasta"); a.add_argument("nomes", nargs="*")
@@ -77,6 +77,7 @@ def main():
         from epico import render as R
         if o.c in ("rascunho", "previa", "filme"): q = "media" if o.c == "filme" and o.media else dict(rascunho="rascunho", previa="previa", filme="final")[o.c]; r = R.mp4(d, J(o.c + ("-sem-musica" if o.sem_musica else "") + ".mp4"), q, volumes=dict(musica=0) if o.sem_musica else None, tempo_max=o.tempo_max, de=o.de, ate=o.ate, obreiros=o.obreiros); print("Pronto:", os.path.abspath(r)) if r else sys.exit(3); return
         if getattr(o, "partes", False): from epico import filme as FI; FI.PARTES_COR[0] = True
+        if getattr(o, "sem_fisica", False): os.environ["EPICO_SEM_FISICA"] = "1"
         f = R.abre(d)
         if o.c == "elenco": print("Pronto:", os.path.abspath(R.elenco(f, J("elenco.jpg"))))
         elif o.c == "partes": print("Pronto:", os.path.abspath(R.partes(f, J("partes.jpg"), nomes=[n.lower() for n in o.nomes])))

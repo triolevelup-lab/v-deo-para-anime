@@ -31,12 +31,13 @@ def efeitos(f, M, avisa=None):
             t, pan, di, d = q; x = passa(x, None, max(1500, 15000 - 420 * (d - 12))) if d > 12 and not seco else x; M.poe(canal, x, t, v * di, pan, nome)
         for G_ in c.golpes:
             k += 1; fo = G_["forca"]; lam = "corte" in G_["nome"] or "espada" in G_["nome"]; x = som("lamina", k % 3) if lam else som("sopro", round(fo), k % 4); toca(x, G_["t"] - len(x) / SR * .55, G_["p"], .16 + .016 * fo, "sopro")
-            if G_["fx"]: toca(som("soco", round(fo * 2) / 2, k % 5), G_["t"], G_["p"], .34 + .05 * fo, f"golpe {fo:g}"); (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .25, "metal") if lam else None)
+            if G_["fx"]: toca(som("soco", round(fo * 2) / 2, k % 5), G_["t"], G_["p"], .34 + .05 * fo, f"golpe {fo:g}"); (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .55, "choque de metal"), toca(som("explosao", 1.6, k % 3), G_["t"], G_["p"], .45, "")) if G_["de"].esc > 2.5 else None; (toca(som("metal", 5, k % 3), G_["t"], G_["p"], .25, "metal") if lam else None)
             if G_["fx"] and fo >= 8: toca(som("grave", 1.6), G_["t"], G_["p"], .5, "grave")
         for a in c.atores:
-            pe = max(.4, a.esc ** 1.5); arr = -9
+            pe = max(.4, min(2.0, a.esc ** 1.5)); gig = a.esc > 2.5; arr = -9
             for t, tipo, fo in a.marcas:
                 k += 1; p = a.pos(t) if t >= 0 else a.pos(0); chao = p[2] - c.chao < .4; so = "madeira" if not chao and solo != "metal" and c.grv else solo
+                if gig and tipo in ("passo", "pouso", "tombo"): fz = dict(passo=.30, pouso=.75, tombo=.70)[tipo]; toca(som("grave", 1.0 if tipo == "passo" else 1.8), t, p, fz, "passo de gigante" if tipo == "passo" else "gigante no chão"); toca(som("metal", 5, k % 3), t, p, fz * .30, ""); (toca(som("explosao", 1.6, k % 3), t, p, .5, "") if tipo != "passo" else None); continue
                 if tipo == "passo": toca(som("passo", so if so in ("grama", "areia", "neve", "terra", "metal", "madeira") else "concreto", k % 6), t, p, (.13 + .05 * min(2, fo)) * pe, "")
                 elif tipo == "pouso": toca(som("pouso", 1, k % 3), t, p, .30 + .14 * min(2, fo), "pouso")
                 elif tipo == "tombo": toca(som("tombo", 1, k % 3), t, p, .55, "tombo")

@@ -22,22 +22,25 @@ Metros. Z é altura. O chão fica em z=0. Rua corre no eixo X; prédios ficam em
 | Quero | Escreva |
 |---|---|
 | falar | `c.fala(a, V[i], t, olha=b, gesto="explica", rosto="feliz")` ou `c.conversa([...], t, pausa)` |
-| andar, correr | `a.anda((x, y), t, jeito="andar")`: andar, confiante, triste, cansado, furtivo, pesado, trote, correr, disparada, ninja, recuar |
+| andar, correr | `a.anda((x, y), t, jeito="andar")`: andar, confiante, triste, cansado, furtivo, pesado, trote, correr, disparada, ninja, recuar, legal, timido, apressado, machucado, crianca, idoso, zumbi, calmo |
 | olhar, virar o corpo | `a.olha(alvo, t)` · `a.vira(alvo, t)` |
 | emoção | `a.rosto("susto", t)` |
 | gesto de braço | `a.gesto("aponta", t, dur)` (serve andando) |
 | pose de corpo todo | `a.posa("poder", t, dur)` · jeito de ficar: `a.base("luta", t)` |
-| pular, mortal | `a.pula((x, y), t, altura=2, giro=1)` · z no destino para subir num telhado: `(x, y, 9)` |
+| movimento inteiro de gente de verdade | `a.faz("mortal_mao", t)`: dança, mortal, rolamento, kata, esquiva... (lista no catálogo) · `vel=1.3` mais rápido · `esq=True` espelhado · `exagero=1.3` mais largo · `de=.4, ate=1.8` só um trecho · `partes=` só parte do corpo |
+| mãos de quem conversa | `a.fala_mao(t, dur, k)`: k de 0 (calmo) a 5 (bravo); `c.fala(..., gesto="explica")` já usa |
+| pular, mortal | `a.pula((x, y), t, altura=2)` · mortal para trás `giro=-1`, para a frente `giro=1` · z no destino para subir num telhado: `(x, y, 9)` |
 | voar | `a.voa((x, y, z), t, vel=14)` ou lista de pontos para curva |
 | sumir e surgir | `a.materializa(t)`, `a.desfaz(t)`, `a.teleporta((x, y), t)`, `a.some(t)`, `a.aparece(t)` |
 | energia no corpo | `a.aura(t0, t1, "#ffb52e", forca=1)` · `a.carrega(t, dur, cor)` |
-| segurar arma | `c.espada(a, "#cfd6e4", t0=2.0, brilho=1)` ou `a.leva(malha, "D")` |
+| segurar arma | `c.espada(a, t0=2.0)` · `modelo="espadao_trovao"` · `c, c2, luz` trocam as cores · `brilho=1` acende · qualquer objeto: `a.leva(malha, "D")`, ou preso num osso: `a.leva(malha, "peito")` |
+| pilotar | `m = c.veiculo("moto_raio", [(0, (-20, 0)), (3, (0, 0))], empina=[(25, .5, 1.3)])` e `a.monta(m, 0, 2.4)`: a roda gira, a moto deita na curva, a mão fica no guidão |
 
-Passada, respiração, piscada, peso, cabelo e pano são automáticos. O seu trabalho é a intenção: em cada fala decida **para onde olha, o que a mão faz e quando a cara muda**. Quem escuta também.
+Andar, guarda, respiração, troca de peso, gesto de conversa e golpe já saem da captura de movimento; piscada, cabelo e pano também são automáticos. `a.real = False` volta ao boneco antigo, só por poses desenhadas. O seu trabalho é a intenção: em cada fala decida **para onde olha, o que a mão faz e quando a cara muda**. Quem escuta também.
 
 ## 4. Lutar
 `a.golpe(nome, alvo, t, forca, esq=False, reage="auto")`: **t é o instante do contato**. O preparo, a aproximação, a reação do outro, a luz, o pó, o som, a tremida e o micro congelamento saem sozinhos.
-- Nomes: direto, jab, gancho, uppercut, martelo, chute_alto, chute_frontal, joelhada, giratorio, voadora, corte.
+- Mão: direto, jab, cruzado, gancho, gancho_baixo, uppercut, mergulho, direto_longo, martelo. Perna: chute_alto, chute_frontal, chute_lateral, chute_baixo, joelhada, giratorio, voadora. Lâmina: corte, corte_alto, estocada. Cada um é a captura de um lutador, com o passo e o giro de quadril dele; não repita o mesmo duas vezes seguidas.
 - **Onde pega** (`parte=`): cabeca, queixo, pescoco, peito, barriga, quadril, braco, antebraco, mao, coxa, canela, pe. Sem dizer o lado, pega o mais perto; com D ou E no fim (`"coxaE"`), aquele. Cada pessoa tem uma caixa de acerto por parte do corpo, medida na roupa dela: o punho para na pele do outro, o lutador acerta a distância sozinho, estica o braço e salta se o alvo for alto. Cada parte reage do seu jeito: cabeça chicoteia, peito arqueia, barriga dobra, braço gira o corpo, perna cede, e chute na perna com força 6 ou mais derruba.
 - Lutadores de tamanhos diferentes: gigante contra pequeno funciona, mas dê .4 s antes do golpe para o salto caber.
 - Força: 2 a 3 toque, 5 normal, 7 forte, 9 ou 10 decide a luta.
@@ -52,7 +55,8 @@ fim = drex.arremessado((3, 22, 4), h + .01, ate=.5)   # velocidade em m/s; ate =
 - Tiro, raio ou lâmina em alguém: `a.atingido(de, ate, t)` devolve `(parte, ponto)` da primeira parte no caminho, ou `None` se passou reto. Use para pôr a faísca e a reação no lugar exato: `p = a.atingido(x, y, t); a.apanha(dir, t, 5, p[0])`.
 - **Conferir o movimento:** `$E quadros <filme> --partes -t ...` mostra o mundo cinza, cada parte do corpo de uma cor (direita em azul e roxo, esquerda em vermelho e rosa), as caixas de acerto e um alvo vermelho no ponto do toque. É onde se vê perna trocada, braço que atravessa e soco que passa longe.
 - Defesa: `b.posa("bracos_cruzados", t - .2, 1)`, ou desvio: `b.acao`/`b.anda(..., jeito="recuar")` e o golpe com `reage=None`.
-- Levantar: `a.levanta(t)`. Vários lutadores: dê a cada um um par e uma região, e alterne os planos; figurante usa `detalhe=.5` na ficha.
+- Esquivar e defender com o corpo todo: `b.faz("esquiva", t - .25)`, `"abaixa"`, `"rolamento_luta"`, `"guarda_recua"`, `"defesa"`, `"mortal_tras"`, com `reage=None` no golpe.
+- Levantar: `a.levanta(t)` (ele escolhe como, conforme caiu). Vários lutadores: dê a cada um um par e uma região, e alterne os planos; figurante usa `detalhe=.5` na ficha.
 - Os dois socos se encontrando: um `golpe` de cada no mesmo t com `avanca=False, reage=None`, mais `c.fx.onda(t, p, 12, 1.5)`.
 
 ## 5. Destruir (de verdade)
@@ -68,6 +72,14 @@ Prédio, muro, carro, poste, árvore e móvel são feitos de pedaços presos uns
 | cratera no chão | `c.cratera(t, (x, y, 0), raio=2)` |
 | objeto solto | `c.carro(...)`, `c.objeto([caixa(...)], p)`: voam quando levam pancada |
 | tornado de vento | `c.rajada(t, p, raio, forca)` (mexe em roupa, cabelo, poeira) |
+
+**Briga de gigante** (`altura` acima de 4 m, com `modelo=` ou `corpo="gigante"`): passo, queda, golpe, pó, estilhaço, tremida e som crescem sozinhos, e o tempo fica mais pesado.
+- Deixe 1 s ou mais entre golpes e 2,5 a 3 s para levantar. Golpe de 10 m de braço em .3 s parece brinquedo.
+- Câmera `fixa` no chão (z de .5 a 2), a 14 a 22 m, lente de 58 a 66, mirando acima do peito. Em pé, mire 2 a 5 m acima do corpo caído, senão metade do quadro é asfalto.
+- Ponha sempre algo pequeno no quadro para dar tamanho: carro, poste, uma pessoa olhando.
+- Jogue o gigante em quadra livre do lado da câmera: se ele cai dentro do prédio, some. `c.atravessa(v, t0, t1, raio=5)` rasga a fachada enquanto ele passa na frente.
+- Dois ou três `c.predio` bastam: com gigante em cena os blocos já saem maiores. O preparo de 40 s de destruição pesada leva de 3 a 4 minutos na primeira vez e fica guardado; mudar só câmera, luz ou som não refaz.
+Exemplo completo: `exemplos/tita/filme.py`.
 
 Ordem que convence: rachadura ou silêncio → buraco → pedaços caindo → pó assentando → alguém olhando o estrago.
 Cada prédio detalhado custa alguns segundos de preparo. Use 2 ou 3 de verdade (`c.predio`) e deixe o resto para `c.cidade(vazio=(-16, 16))`, que é cenário e não quebra.
@@ -137,6 +149,7 @@ A porta não fica no meio da fachada: nunca chute a posição, use `c.entra`, `c
 **Multidão:** `for i in range(8): c.ator(dict(FICHA, nome=f"p{i}", detalhe=.45, roupa=...), ...)`, longe da câmera, cada um com `olha` e um `anda` ou `gesto` em tempo diferente.
 
 ## 11. Armadilhas
+- `cam.rosto` dentro de casa pode nascer atrás de uma parede: ali use `cam.dentro(a, ang)`.
 - `c.plano` precisa cobrir o tempo de todas as falas; o `conferir` avisa a que ficou de fora.
 - Poste, árvore e ator parado atravessam a frente da câmera. Ao escolher `fixa`, trace a linha até o alvo.
 - Aura forte (acima de 1.2) e explosão perto da lente lavam a imagem. Afaste a câmera ou baixe `forca`.

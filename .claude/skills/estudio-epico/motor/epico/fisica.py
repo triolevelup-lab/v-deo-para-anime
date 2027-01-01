@@ -127,9 +127,8 @@ class Mundo:
         quebras = []; ev = sorted(s.ev, key=lambda e: e["t"]); ativos = []; ie = 0; F = int(dur * 60) + 2; PP = np.zeros((F, n, 3), "f4"); QQ = np.zeros((F, n, 4), "f4"); QQ[..., 0] = 1; PP[:] = s.C; t_sol = np.full(n, 1e9); sujo = False; t = 0.0; passos = s.hz // 60; lim_corpos = 2200
         def est_de(k): ts = B[k]["no"].getTransform(); p = ts.getPos(); q = ts.getQuat(); return np.array([p[0], p[1], p[2]]), de_quat(np.array([q[0], q[1], q[2], q[3]]))
         def onde():
-            P = s.C.copy()
-            for k, b in enumerate(B):
-                if b["no"] is not None: p, R = est_de(k); P[b["ps"]] = p + (s.C[b["ps"]] - b["c0"]) @ R.T
+            P = s.C.copy(); vv = [k for k, b in enumerate(B) if b["no"] is not None]
+            if vv: ts = [B[k]["no"].getTransform() for k in vv]; p = np.array([tuple(x.getPos()) for x in ts]); R = de_quat(np.array([tuple(x.getQuat()) for x in ts])); ix = np.full(len(B), -1); ix[vv] = np.arange(len(vv)); dn = np.where(corpo >= 0)[0]; j = ix[corpo[dn]]; P[dn] = p[j] + np.einsum("nab,nb->na", R[j], s.C[dn] - np.array([B[k]["c0"] for k in vv])[j])
             return P
         PO = [s.C.copy(), -1.0]
         def posicoes():
@@ -185,8 +184,9 @@ class Mundo:
         def quebra_vidros(p, r, d=None):
             P = posicoes(); l = np.linalg.norm(P - p, axis=1); q = np.where(s.vidro & (l < r) & (t_sol > 1e8) & (g.random(n) < 1.25 - l / r))[0]
             if len(q): D = (P[q] - p) / np.maximum(l[q], .1)[:, None]; solta(q, D * (5.5 * (1 - l[q] / r)[:, None] + .8) + g.normal(size=(len(q), 3)) * .6, 9)
-        ult_t = -1.0
+        ult_t = -1.0; import time; rel = time.time(); rel0 = rel
         for fr in range(F):
+            if avisa and time.time() - rel > 8: rel = time.time(); avisa(f"  física: {t:.1f} de {dur:.1f} s ({n} pedaços, {sum(b['no'] is not None and b['no'].isActive() for b in B)} em movimento, {rel - rel0:.0f} s)")
             for _ in range(passos):
                 while ie < len(ev) and ev[ie]["t"] <= t + 1e-9:
                     e = ev[ie]; ie += 1; k = e["k"]
@@ -285,7 +285,12 @@ class Mundo:
             if fr: PP[fr] = PP[fr - 1]; QQ[fr] = QQ[fr - 1]
             if vv:
                 ts = [B[k]["no"].getTransform() for k in vv]; p = np.array([tuple(x.getPos()) for x in ts]); q = np.array([tuple(x.getQuat()) for x in ts]); R = de_quat(q); ix = np.full(len(B), -1); ix[vv] = np.arange(len(vv)); dn = np.where(corpo >= 0)[0]; j = ix[corpo[dn]]; c0 = np.array([B[k]["c0"] for k in vv]); PP[fr, dn] = p[j] + np.einsum("nab,nb->na", R[j], s.C[dn] - c0[j]); QQ[fr, dn] = q[j]
-            if avisa and fr % 60 == 0: avisa(fr / 60, len(vv))
+            if fr % 6 == 0:   # entulho que já assentou dorme (acorda se algo bater nele)
+                for k in vv:
+                    b = B[k]; no = b["no"]
+                    if not no.isActive(): continue
+                    b["q"] = b.get("q", 0) + 1 if no.getLinearVelocity().length() < .40 and no.getAngularVelocity().length() < 1.0 else 0
+                    if b["q"] >= 4: no.setActive(False, True); b["q"] = 0
         mv = np.where(np.abs(PP - s.C[None]).max((0, 2)) > .002)[0]; G = dict(mv=mv.astype("i4"), P=PP[:, mv], Q=QQ[:, mv].astype("f2"), C=s.C.astype("f4"), t_sol=t_sol.astype("f4"), M=s.M.astype("f4"), MT=MAT_.astype("i2"), some=np.array(s.some, bool), quebras=np.array(quebras or np.zeros((0, 7)), "f4").reshape(-1, 7)); os.makedirs(os.path.dirname(arq), exist_ok=True); np.savez(arq, **G); return Gravacao(s, G)
 class Gravacao:
     def __init__(s, M, G):

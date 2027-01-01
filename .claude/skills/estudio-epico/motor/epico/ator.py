@@ -243,7 +243,7 @@ class Ator:
         return e
     def _tombo(s, v, t, T, f, gira, chao, desliza):
         """Voo de quem levou o golpe: dobra no impacto, abre, vai deitando no ar, bate no chão, quica (ou rola, se veio rápido) e para."""
-        h = math.hypot(v[0], v[1]); n = round(gira * T); e = t + T; A = -92 - 360 * n; rola = h * desliza > 8; k = s.s; d = h * .11 * desliza + (.9 if rola else 0); Tr = .62 if rola else .34; di = norm([v[0], v[1], 0]); p1 = f(e); pulo = (.34 if rola else .15 * lim(abs(v[2]) / 4, .5, 1.3)) * s.esc
+        h = math.hypot(v[0], v[1]); n = round(gira * T); e = t + T; A = -92 - 360 * n; rola = h * desliza > 8; k = s.s; d = h * .11 * desliza + (.9 if rola else 0); Tr = (.62 if rola else .34) * max(1.0, s.esc) ** .4; di = norm([v[0], v[1], 0]); p1 = f(e); pulo = (.34 if rola else .15 * lim(abs(v[2]) / 4, .5, 1.3)) * s.esc
         def X(u):
             q = u - t; x = q / T; Y = mix(POSES["arremesso"], POSES["arremesso_aberto"], suave(.10, .55, x) * .85); Y[S["corpo"]] = (-26 * suave(0, .12, q) + (A + 26) * suave(.05, 1.0, x) * (.55 + .45 * x), 10 * math.sin(q * 5 + k) * x, 16 * math.sin(q * 3.4 + k) * x); Y[S["q"]] = (0, 0, -.90 * suave(.25, 1, x)); m = lim(h / 9, .3, 1.2)
             Y[S["me"]] += np.array([.05 * math.sin(q * 17), .09 * math.sin(q * 13 + 1), .11 * math.sin(q * 15 + 2)]) * m; Y[S["md"]] += np.array([.05 * math.sin(q * 16 + 2), .09 * math.sin(q * 14), .11 * math.sin(q * 13 + 4)]) * m; Y[S["fe"]] += np.array([0, .07 * math.sin(q * 11 + 1), .07 * math.sin(q * 12)]) * m; Y[S["fd"]] += np.array([0, .07 * math.sin(q * 12 + 3), .07 * math.sin(q * 10 + 2)]) * m; Y[S["c"]] += (10 * math.sin(q * 9) * m, 0, 8 * math.sin(q * 7)); return Y
@@ -293,8 +293,8 @@ class Ator:
             d = H @ (c.raiz(u(x), esq)[0] - rb) * e
             if x > t: f = d @ dr; d = d * .55 - dr * max(0.0, f * .55 - .22 * s.esc)   # passou do alvo: o corpo não atravessa o outro
             return Pc[0] + d - dr * afasta * (1 - suave(t - F * 1.7, t - .004, x))   # prepara de longe e entra junto com o golpe
-        longe = dist(crua(t0)[:2], me[:2]) if avanca else 0; corre_ = longe > 1.5 * s.esc; td = lim(longe / 15, .12, min(.42, max(.12, t - ant - pre))) if corre_ else 0
-        if corre_: me = s.pos(t0 - td); s.cam_ = [k_ for k_ in s.cam_ if k_[0] < t0 - td]; s.cam_.append((t0 - td, t0, me, None, lambda x: mix(me, crua(t0), FACIL["entra"](lim((x - t0 + td) / td)) * .35 + .65 * lim((x - t0 + td) / td)), 0)); s.acao(t0 - td - .08, td + .03, lambda x: CL.passada(CL.banco()["c_correr"], .25 + (x - t0) * 2.3, 1.3) if longe < 5 else ciclo(.15 + (x - t0) * 2.2, "ninja"), .09, .07); s.marcas.append((t0 - td, "arranque", longe)); g0 = rumo(dr)
+        longe = dist(crua(t0)[:2], me[:2]) if avanca else 0; corre_ = longe > 1.5 * s.esc; td = lim(longe / (15 * s.esc ** .5), .12, min(.42 * kt, max(.12, t - ant - pre))) if corre_ else 0
+        if corre_: me = s.pos(t0 - td); s.cam_ = [k_ for k_ in s.cam_ if k_[0] < t0 - td]; s.cam_.append((t0 - td, t0, me, None, lambda x: mix(me, crua(t0), FACIL["entra"](lim((x - t0 + td) / td)) * .35 + .65 * lim((x - t0 + td) / td)), 0)); s.acao(t0 - td - .08, td + .03, lambda x: CL.passada(CL.banco()["c_correr"], .25 + (x - t0) * 2.3 / kt, 1.3) if longe < 5 * s.esc else ciclo(.15 + (x - t0) * 2.2 / kt, "ninja"), .09, .07); s.marcas.append((t0 - td, "arranque", longe)); g0 = rumo(dr)
         if avanca:
             w0 = (lambda: 0.0) if corre_ else (lambda: me - crua(t0)); cai = lambda: max(.16, math.sqrt(2 * sobe[0] / G)); f = lambda x: crua(x) + w0() * (1 - suave(t0, t - .03, x)) + np.array([0, 0, sobe[0] * suave(t - .16, t - .01, x) * (1 - lim((x - t - .08) / cai()) ** 2)]); s.cam_ = [k_ for k_ in s.cam_ if k_[0] < t0]; s.cam_.append((t0, max(fim, t + .6), me, None, f, 0))
         gy = lambda x: gC + c.raiz(u(x), esq)[1] - hb; d0 = (g0 - gy(t0) + PI) % (2 * PI) - PI; s.gir = [k_ for k_ in s.gir if k_[0] < t0 - td]
@@ -358,15 +358,15 @@ class Ator:
         """Reação: recua, dobra, cabeca, bloqueia, voa."""
         dr = norm([dr[0], dr[1], 0]); loc = rz(-s.giro(t)).dot(dr); fx, fy = loc[0], loc[1]; f = lim(forca / 6, .25, 1.3)
         if jeito != "bloqueia" and rosto: s.rosto(rosto, t, .03); s.rosto("raiva", t + .55 + .1 * forca, .2)
-        if jeito == "voa": sob = (forca * .26 if sobe is None else sobe); v = dr * forca * 1.9 + np.array([0, 0, sob + (4.5 if nome == "uppercut" else 0)]); return s.arremessado(v, t + .015, **{**dict(gira=.0 if forca < 9 else .35), **k})
+        if jeito == "voa": sob = (forca * .26 if sobe is None else sobe); v = (dr * forca * 1.9 + np.array([0, 0, sob + (4.5 if nome == "uppercut" else 0)])) * max(1.0, s.esc) ** .5; return s.arremessado(v, t + .015, **{**dict(gira=.0 if forca < 9 else .35), **k})
         q_ = HB.SINONIMOS.get(parte, parte); cabe = q_ in ("cabeca", "pescoco"); up = nome == "uppercut"; base_ = q_.rstrip("DE"); perna, braco = base_ in ("coxa", "canela", "pe"), base_ in ("braco", "antebraco", "mao"); al_ = s.alvo(parte, t, s.pos(t) - dr + [0, 0, s.esc]) if perna or braco else None; la = ("D" if (rz(-s.giro(t)) @ (al_ - s.pos(t)))[0] > 0 else "E") if al_ is not None else "D"
-        p0_ = s.pos(t); Lp = s.esc * (s.md.coxa + s.md.canela); tam = forca * (.05 if jeito == "bloqueia" else .13)
+        p0_ = s.pos(t); Lp = s.esc * (s.md.coxa + s.md.canela); tam = forca * (.05 if jeito == "bloqueia" else .13) * s.esc; kt = max(1.0, s.esc) ** .4
         def pisa(Y, u):   # os pés ficam no chão e dão dois passos para trás, em vez de escorregar
             d = rz(-s.giro(u)) @ (s.pos(u) - p0_) / Lp; pes = sorted(("fe", "fd"), key=lambda n: -(Y[S[n]][0] * fx + Y[S[n]][1] * fy))
-            for n, a, b in zip(pes, (.0, .14), (.12, .30)): w = suave(a, b, u - t); Y[S[n]] += -d * (1 - w) * [1, 1, 0] + [0, 0, .11 * math.sin(PI * lim((u - t - a) / (b - a))) * min(1, tam / .35)]
+            for n, a, b in zip(pes, (.0, .14), (.12, .30)): w = suave(a, b, (u - t) / kt); Y[S[n]] += -d * (1 - w) * [1, 1, 0] + [0, 0, .11 * math.sin(PI * lim(((u - t) / kt - a) / (b - a))) * min(1, tam / .35)]
         if perna and forca >= 6: return s.arremessado(dr * (1.2 + .25 * forca) + np.array([0, 0, 1.6]), t + .015, **{**dict(gira=0), **k})   # rasteira: perde o chão
         def X(u):
-            q = u - t; a = math.exp(-q * 5.5) * min(1, q / .03); b = suave(0, .05, q) * (1 - suave(.18, .5, q)); Y = (s._base("luta", u) + 0) if s.real else pose("guarda", q=(0, 0, -.14)); Y[S["q"]] += (fx * .10 * b, fy * .16 * b, 0)
+            q = (u - t) / kt; a = math.exp(-q * 5.5) * min(1, q / .03); b = suave(0, .05, q) * (1 - suave(.18, .5, q)); Y = (s._base("luta", u) + 0) if s.real else pose("guarda", q=(0, 0, -.14)); Y[S["q"]] += (fx * .10 * b, fy * .16 * b, 0)
             if s.real: pisa(Y, u)
             if jeito == "bloqueia": Y = pose("guarda", q=(0, -.10 * b, -.2), me=(.14, .40, .34), md=(-.14, .40, .34), ce=50, cd=50, t=(10 - 12 * a, 0, 0), c=(14, 0, 24)); return Y
             if perna: Y[S["f" + la.lower()]] += np.array([fx * .50, fy * .52 - .05, .20]) * f * b; Y[S["q"]] += (fx * .06 * b, fy * .04 * b, -.36 * f * b); Y[S["t"]] += (40 * f * b, (16 if la == "D" else -16) * f * b, 0); Y[S["c"]] += (14 * f * b, 0, 0); Y[S["me"]] += np.array([-.30, .0, -.10]) * f * b; Y[S["md"]] += np.array([.30, .0, -.10]) * f * b; return Y
@@ -375,7 +375,7 @@ class Ator:
             if cabe: Y[S["c"]] += ((-54 if fy < 0 else 40) * f * a * (1.2 if up else 1), 26 * fx * f * a, (34 * (1 if nome == "gancho" else .5)) * f * a); Y[S["t"]] += (-24 * f * b * (1 if fy < 0 else -1), 12 * fx * f * b, 20 * f * b); Y[S["me"]] += np.array([-.20, -.25, -.30]) * f * b; Y[S["md"]] += np.array([.24, -.20, -.34]) * f * b
             else: Y[S["b"]] += (26 * f * b, 0, 0); Y[S["t"]] += (34 * f * b, 0, 0); Y[S["c"]] += (16 * f * b, 0, 0); Y[S["qr"]] += (8 * b, 0, 0); Y[S["me"]] = mix(Y[S["me"]], np.array([.10, .62, -.40]), b); Y[S["md"]] = mix(Y[S["md"]], np.array([-.10, .62, -.40]), b); Y[S["q"]] += (0, -.10 * b, -.06 * b)
             return Y
-        s.acao(t, .42, X, .012, .25); D = forca * (.05 if jeito == "bloqueia" else .13); s._mov(t + .01, t + .34, s.pos(t) + dr * D, "sai"); s.marcas.append((t + .04, "arrasta", D)); return t + .5
+        s.acao(t, .42 * kt, X, .012, .25 * kt); s._mov(t + .01, t + .34 * kt, s.pos(t) + dr * tam, "sai"); s.marcas.append((t + .04, "arrasta", tam)); return t + .5 * kt
     def carrega(s, t, dur=1.5, cor="#35b8ff", tipo="poder"): s.posa(tipo, t, dur, .25, .3); s.aura(t, t + dur + .3, cor); s.rosto("furia" if tipo == "poder" else "determinado", t, .15); return t + dur
     def aura(s, t0, t1, cor="#35b8ff", forca=1.0): s.aura_.append((t0, t1, cor, forca)); return s
     def mira(s, mao, t0, t1, ponto, entra=.15, sai=.2): f = ponto if callable(ponto) else (lambda u: np.asarray(ponto, float)); s.miras.append((mao, t0, t1, f, entra, sai)); s.rt.clear(); return s
