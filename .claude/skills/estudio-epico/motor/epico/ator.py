@@ -51,6 +51,7 @@ def resolve(md, X, pos, g, esc, olha=None, peso=1.0, mira=None, cabelo=None):
         def perna(d): z = -d; y = norm(pol - z * (pol @ z)); return np.stack([cruz(y, z), y, z], 1)
         R[i] = perna(norm(M - A)); p[i] = A; R[j] = perna(norm(F - M)); p[j] = M; R[m] = Rf; p[m] = F; R[q] = Rf @ rx(R_(max(0, a[0]) * .85 * (1 - ar) + a[2])); p[q] = F + Rf @ (B0[q] - B0[m])
     return R, p
+def _soma_z(n, z): X = np.zeros_like(POSES["guarda"]); X[S[n].start + 2] = z; return X
 def _soma_q(dz): X = np.zeros_like(POSES["guarda"]); X[S["q"]] = (0, 0, dz); return X
 _JUNTO = dict(me=("xe",), md=("xd",), fe=("ye", "Pe"), fd=("yd", "Pd"))
 def _trap(x, r):
@@ -332,6 +333,9 @@ class Ator:
         """Ajusta onde o lutador para (e se precisa saltar) até o golpe encostar de verdade, seja o alvo criança ou gigante."""
         i = next((k for k in range(len(s.cam_) - 1, -1, -1) if abs(s.cam_[k][1] - (t - .01)) < 1e-6), None); sobe = 0.0; jo = arma.startswith("joelho"); est = [0.0]; s.adic.append(lambda u: (_soma_q(est[0] * suave(t - .14, t - .02, u) * (1 - suave(t + .06, t + .26, u))) if est[0] and t - .15 < u < t + .27 else None))   # estica as pernas e fica na ponta dos pés
         if i is None and real is None: return
+        if jo:   # joelho na altura do alvo (criança): sobe menos a perna
+            y = s.osso(arma.replace("joelho", "canela"), t)[2] - alvo.alvo(parte, t, s.pos(t))[2]; b = lim(y / s.esc - .03, 0, .45); pn = "fd" if arma[-1] == "D" else "fe"
+            if b > .02: s.adic.append(lambda u: (_soma_z(pn, -b * suave(t - .2, t - .03, u) * (1 - suave(t + .08, t + .26, u))) if t - .2 < u < t + .26 else None))
         for volta in range(10):
             s.rt.clear(); alvo.rt.clear(); fu = s._fundo(arma, alvo, parte, dr, t) - .018
             if jo: y = s.osso(arma.replace("joelho", "canela"), t); e = -dr * fu + [0, 0, lim(alvo.alvo(parte, t, y)[2] - y[2] - .02, 0, .9)]
