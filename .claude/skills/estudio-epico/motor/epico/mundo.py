@@ -15,7 +15,7 @@ CLIMAS = dict(
     espaco=dict(sol=(.6, -.35, .5), sol_cor="#fff6e8", sol_forca=1.9, zenite="#04030c", horizonte="#0a0718", abaixo="#04030c", estrelas=1.2, nebulosa=.9, nevoa_dens=0.0, amb="#5a62a8", amb_forca=.55, rim="#a8c8ff", rim_forca=1.0, planetas=[dict(dir=(.15, 1, .42), raio=.3, cor="#e08a4a", cor2="#7a3b2a", anel=1, faixas=1), dict(dir=(-.5, 1, .8), raio=.07, cor="#9adcff", cor2="#3a68a0")]),
     marte=dict(sol=(.65, -.35, .42), sol_cor="#ffd8b0", sol_forca=1.6, zenite="#7a4636", horizonte="#eab084", nuvens=.25, cumulos=.35, amb="#b88a88", nevoa="#dca07a", nevoa_dens=.010, estrelas=.35, ar="poeira", planetas=[dict(dir=(-.5, 1, .55), raio=.12, cor="#d8a888", cor2="#8a5848"), dict(dir=(.55, .9, .8), raio=.04, cor="#e8dcc8", cor2="#a89888")]),
     alien=dict(sol=(-.6, -.35, .5), sol_cor="#ffe8f6", sol_forca=1.5, zenite="#2a1a6e", horizonte="#5ce0c8", nuvem="#ffc8f0", nuvem_s="#6a5ac0", nuvens=.4, cumulos=.7, estrelas=.6, amb="#8a9ce8", nevoa="#58c8c0", nevoa_dens=.008, ar="energia", raios=.6, planetas=[dict(dir=(.35, 1, .5), raio=.34, cor="#ff9a6a", cor2="#a83a6e", anel=1, faixas=1), dict(dir=(-.6, .9, .7), raio=.09, cor="#b8f0ff", cor2="#4a8ad0")]),
-    lava=dict(sol=(.5, -.3, .5), sol_cor="#ff9a5c", sol_forca=1.0, zenite="#180608", horizonte="#8a2410", nuvem="#6a2a20", nuvem_s="#1a0808", nuvens=.9, cumulos=.9, amb="#8a5a60", nevoa="#6a1c0c", nevoa_dens=.014, ar="brasas", rim="#ff8a4a", rim_forca=1.1, noite=.6, brilho=.5),
+    lava=dict(sol=(.5, -.3, .5), sol_cor="#ffb47c", sol_forca=1.9, zenite="#2a0a10", horizonte="#c8401c", nuvem="#6a2a20", nuvem_s="#1a0808", nuvens=.9, cumulos=.9, amb="#c07a78", nevoa="#8a2c14", nevoa_dens=.010, ar="brasas", rim="#ff8a4a", rim_forca=1.1, noite=.6, brilho=.5),
     dimensao=dict(sol=(.3, -.3, .8), sol_cor="#e8d0ff", sol_forca=1.3, zenite="#12021f", horizonte="#4a1060", abaixo="#1a0430", vortice=1.0, vortice_dir=(0, 1, .55), vortice_cor="#8a3cff", estrelas=.6, amb="#9a6ad8", nevoa="#3a1050", nevoa_dens=.008, rim="#d8a8ff", rim_forca=1.1, ar="energia"),
     dimensao_luz=dict(sol=(.4, -.3, .8), sol_cor="#fff6dc", sol_forca=1.6, zenite="#8ac8ff", horizonte="#fff4e0", abaixo="#ffe8f4", vortice=.0, aurora=.8, nuvens=.5, cumulos=.9, nuvem="#ffffff", nuvem_s="#d8c8f0", amb="#c8c8f0", nevoa="#fff0e8", nevoa_dens=.008, ar="poeira", raios=.8),
     sombras=dict(sol=(.2, .4, .8), sol_cor="#ff5a6a", sol_forca=.8, zenite="#06020a", horizonte="#3a0616", abaixo="#08020a", nebulosa=.5, neb_a="#8a1030", neb_b="#30104a", estrelas=.4, amb="#6a4a78", nevoa="#1c0410", nevoa_dens=.016, rim="#ff5a7a", rim_forca=1.2, ar="cinzas", noite=1.0),
@@ -101,15 +101,21 @@ class Cenario:
         """marte, alien, lava, gelo, lua: chão, formações e objetos do outro mundo."""
         if tipo == "marte": s.relevo("terra", "#c0683e", 22, 13.0, e=.03); s.espalha(34, lambda i, g: pedra(g.uniform(.5, 4.0), i, c="#a85a3a"), 9, 60); s.espalha(7, lambda i, g: arco_pedra(g, "#a85a3a"), 26, 60)
         elif tipo == "lua": s.relevo("areia", "#a8a8b0", 24, 8.0, e=.03); s.espalha(30, lambda i, g: pedra(g.uniform(.4, 2.6), i, c="#8e8e98"), 8, 60); s.espalha(9, lambda i, g: borda_cratera(g, "#a0a0a8"), 16, 60)
-        elif tipo == "alien": s.relevo("grama", "#3aa8a0", 20, 10.0); s.espalha(26, lambda i, g: cogumelo(g, i), 9, 50); s.espalha(20, lambda i, g: cristais(g, ["#ff6ad0", "#7a5aff", "#4affd8"][i % 3]), 7, 40); s.espalha(200, lambda i, g: tufo(g, "#2f8f98"), 2.5, 24); s.ilhas(7, 30, 70)
+        elif tipo == "alien": s.relevo("grama", "#3aa8a0", 20, 10.0); s.espalha(26, lambda i, g: cogumelo(g, i), 9, 50); s.espalha(20, lambda i, g: cristais(g, ["#ff6ad0", "#7a5aff", "#4affd8"][i % 3]), 7, 40); s.espalha(200, lambda i, g: tufo(g, "#2f8f98"), 2.5, 24); s.ilhas(7, 30, 70, alt=(6, 24), centro=0)
         elif tipo == "lava":
             s.relevo("rocha", "#3a3234", 18, 15.0, e=.04); s.fixo(plano((300, 300), (0, 0, -.35), c="#ff5a1a", mat="lava")); s.espalha(26, lambda i, g: pedra(g.uniform(.8, 4.5), i, c="#2c2628"), 9, 60)
-            for i in range(9): a = i * .698 + .2; s.fixo(loft([(math.sin(a + .05 * math.sin(q)) * q, math.cos(a + .05 * math.sin(q)) * q, .02) for q in np.linspace(12, 60, 14)], [(.35 + .8 * abs(math.sin(k * 1.7 + i)), .03) for k in range(14)], 6, c="#ff5a1a", mat="lava"))
+            for i in range(9): a = i * .698 + .2; s.fixo(loft([(math.sin(a + .05 * math.sin(q)) * q, math.cos(a + .05 * math.sin(q)) * q, .02) for q in np.linspace(7, 60, 14)], [(.5 + 1.1 * abs(math.sin(k * 1.7 + i)), .03) for k in range(14)], 6, c="#ff5a1a", mat="lava"))
         elif tipo == "gelo": return s.gelo()
         return s
-    def ilhas(s, n=9, de=14, ate=60, c="#6a5a7a", topo="#5a9a6a", alt=(3, 22)):
-        """Ilhas flutuantes que sobem e descem devagar."""
+    def ilhas(s, n=9, de=14, ate=60, c="#6a5a7a", topo="#5a9a6a", alt=(-6, 18), centro=9.0):
+        """Ilhas flutuantes que sobem e descem devagar. A do centro (raio `centro`) fica parada e é o chão da cena."""
         g = rng("ilha", s.sem)
+        if centro:
+            T = np.linspace(0, 2 * PI, 40, endpoint=False); B_ = centro * (1 + .07 * np.sin(T * 3 + 1) + .05 * np.sin(T * 7)); V = [(0, 0, 0)]; F_ = []
+            for q, (rr, zz) in enumerate(((1, 0), (.97, -.5), (.8, -2.2), (.52, -4.6), (.22, -7.2), (.03, -9))): V += [(math.cos(a) * b * rr, math.sin(a) * b * rr, zz * centro / 9 - (0 if q < 2 else g.uniform(0, .9))) for a, b in zip(T, B_)]
+            F_ += [(0, 1 + i, 1 + (i + 1) % 40) for i in range(40)]
+            for q in range(5): F_ += [t for i in range(40) for a, b in (((1 + q * 40 + i), (1 + q * 40 + (i + 1) % 40)),) for t in ((a, a + 40, b + 40), (a, b + 40, b))]
+            m = Malha(np.array(V, float), np.array(F_), duro=True, c=c, mat="rocha"); up = m.n[:, 2] > .6; m.c[up, :3] = cor(topo); m.m[up] = MAT["grama"]; s.fixo(m); s.mat_chao = "grama"; s.fixo(junta([tufo(g, topo).move((math.cos(a) * r, math.sin(a) * r, 0)) for a, r in zip(g.uniform(0, 6.3, 150), centro * .88 * np.sqrt(g.random(150)))]))
         for i in range(n):
             r, a, z, t = g.uniform(de, ate), g.uniform(0, 6.3), g.uniform(*alt), g.uniform(2, 7); m = pedra(1, i + 50, 3, .3, c=c); m.v[:, 2] = np.where(m.v[:, 2] > .12, .12 + (m.v[:, 2] - .12) * .15, m.v[:, 2] * 1.7); m = Malha(m.v * t, m.f, duro=True, c=c, mat="rocha"); up = m.n[:, 2] > .6; m.c[up, :3] = cor(topo); m.m[up] = MAT["grama"]; f = g.uniform(.2, .5); s.movel(m, lambda u, p=np.array([math.sin(a) * r, math.cos(a) * r, z]), f=f, i=i: (rz(u * .03 * (1 if i % 2 else -1)), p + [0, 0, .5 * math.sin(u * f + i)]))
         return s
@@ -148,7 +154,7 @@ class Cenario:
         s.mat_chao = "metal"; L = [plano((comp, larg), c="#7a808a", mat="azulejo", aux=.9), caixa((comp, larg, .2), (0, 0, 4.1), c="#5a606a", mat="metal", aux=.6)]
         for k in (1, -1):
             L.append(caixa((comp, .3, 1.0), (0, k * larg / 2, .5), c="#c8ccd4", mat="liso")); L.append(caixa((comp, .3, 1.0), (0, k * larg / 2, 3.5), c="#c8ccd4", mat="liso"))
-            for x in np.arange(-comp / 2, comp / 2 + .1, 3.0): L += [caixa((.5, .5, 4.0), (x, k * (larg / 2 - .1), 2.0), .08, c="#9aa0aa", mat="liso"), caixa((.08, .05, 2.6), (x, k * (larg / 2 - .37), 2.0), c="#4ad8ff", mat="luz", aux=.25)]
+            for x in np.arange(-comp / 2, comp / 2 + .1, 3.0): L += [caixa((.5, .5, 4.0), (x, k * (larg / 2 - .17), 2.0), .08, c="#9aa0aa", mat="liso"), caixa((.08, .05, 2.6), (x, k * (larg / 2 - .44), 2.0), c="#4ad8ff", mat="luz", aux=.25)]
             L.append(caixa((comp, .06, .06), (0, k * (larg / 2 - .18), 1.06), c="#ff9a3a", mat="luz", aux=.2))
         L += [caixa((1.6, .5, .05), (x, 0, 3.97), c="#f4f8ff", mat="luz", aux=.3) for x in np.arange(-comp / 2 + 1.5, comp / 2, 3)]; s.fixo(junta(L)); return s
 # ---- peças soltas

@@ -1,0 +1,6 @@
+# NOME_DO_FILME
+# Uma fala por linha: NOME (jeito): texto
+# Jeitos: normal, bravo, gritando, furioso, sussurrando, triste, chorando, feliz, animado, rindo, com medo, assustado,
+#         confiante, debochado, sério, determinado, sombrio, malvado, cansado, com dor, surpreso, pensativo, calmo, com vergonha, narrador
+LEO (feliz): Chegamos!
+BIA (surpreso): Uau... que lugar é esse?

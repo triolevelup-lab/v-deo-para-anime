@@ -8,16 +8,25 @@ from .fisica import Mundo, TIPOS
 from .fx import Fx, POEIRA
 from .camera import Cams
 from .corpo import O, MAT, espada
+from . import hitbox as HB
 from .voz import Fala, carrega_falas
 TAM = dict(vertical=(1080, 1920), horizontal=(1920, 1080), quadrado=(1080, 1080))
+def ficha(nome, pasta=None, **muda):
+    """Personagem guardado (estudio.py guardar). Procura em ../personagens, ./personagens e nos exemplos da skill. muda: troca partes, ex. roupa=..."""
+    import json
+    b = os.path.dirname(os.path.abspath(sys.argv[0])) if pasta is None else pasta; aq = os.path.dirname(os.path.abspath(__file__)); L = [os.environ.get("EPICO_PASTA") or b, b, os.getcwd()]
+    for d in [os.path.join(x, y) for x in L for y in ("personagens", "../personagens")] + [os.path.join(aq, "..", "..", "exemplos", "personagens")]:
+        a = os.path.join(d, nome.lower() + ".json")
+        if os.path.exists(a): return {**json.load(open(a, encoding="utf-8")), **muda}
+    raise SystemExit(f'Não achei o personagem guardado "{nome}".')
 class Filme:
     def __init__(s, nome="filme", formato="vertical", fps=24, pasta=None, legenda=True, cores=None, fonte="Anton"):
-        s.nome, s.formato, s.fps = nome, formato, fps; s.W, s.H = TAM[formato]; s.cenas = []; s.V = []; s.pasta = os.path.abspath(pasta or os.path.dirname(os.path.abspath(sys.argv[0])) or "."); s.leg = legenda; s.fonte = fonte; s.textos = []; s.cores = cores or {}; s.musicas = []; s.sons = []; s.pronto = False; s.narra = []
+        s.partes = PARTES_COR[0]; s.nome, s.formato, s.fps = nome, formato, fps; s.W, s.H = TAM[formato]; s.cenas = []; s.V = []; s.pasta = os.path.abspath(pasta or os.path.dirname(os.path.abspath(sys.argv[0])) or "."); s.leg = legenda; s.fonte = fonte; s.textos = []; s.cores = cores or {}; s.musicas = []; s.sons = []; s.pronto = False; s.narra = []
     def falas(s, L):
         """[(quem, texto[, jeito])] na ordem. Com o áudio já ouvido (audio/tempos.json), usa o tempo real de cada palavra."""
         s.V = carrega_falas(L, s.pasta); return s.V
     def cena(s, nome="", clima="dia", **k): c = Cena(s, nome, clima, **k); s.cenas.append(c); return c
-    def texto(s, txt, t, dur=2.0, estilo="titulo", cor_="#ffffff"): s.textos.append((t, dur, txt, estilo, cor_)); return s
+    def texto(s, txt, t, dur=2.0, estilo="titulo", cor_="#ffffff", y=None): s.textos.append((t, dur, txt, estilo, cor_, y)); return s
     def musica(s, estilo, t=0.0, ate=None, volume=1.0, **k): s.musicas.append(dict(estilo=estilo, t=t, ate=ate, vol=volume, **k)); return s
     def som(s, nome, t, volume=1.0, **k): s.sons.append((t, nome, volume, k)); return s
     def narracao(s, v, t):
@@ -34,6 +43,7 @@ class Filme:
         for c in s.cenas:
             if tf < c.ini + c.dur - 1e-6: return c, max(0.0, tf - c.ini)
         c = s.cenas[-1]; return c, c.dur - 1e-4
+PARTES_COR = [False]   # estudio.py quadros --partes
 class Plano:
     def __init__(s, c, cam, w0, w1, vel, lento, para, k): s.c, s.cam, s.w0, s.w1, s.vel, s.lento, s.para, s.k = c, cam, w0, w1, vel, list(lento), list(para), k
     def monta(s):
@@ -48,7 +58,7 @@ class Plano:
     def filme(s, w): return float(np.interp(w, s.W, s.T))
 class Cena(MU.Cenario):
     def __init__(s, f, nome, clima, chao=0.0, grav=9.8, sem=None, vento=(.5, .2, 0), peso=True, legenda=None, ar=None, sombra_mole=.005, **k):
-        s.f, s.nome = f, nome; s.clima = MU.clima(clima, **k); s.clima_nome = clima; s.ambiente = None; s.natureza = False; s.climas = []; s.chao, s.grav = chao, grav; s.sem = sem if sem is not None else len(f.cenas) + 1; s.atores = []; s.golpes = []; s.fixos = []; s.moveis = []; s.fis = Mundo(chao, grav); s.fx = Fx(chao, grav, s.sem); s.planos = []; s.cam = Cams(s); s.predios = []; s.falas = []; s.peso = peso; s.ve = vento; s.rajadas = []; s.altura = lambda x, y: 0.0; s.mat_chao = "concreto"; s._ag = None; s.leg = f.leg if legenda is None else legenda; s.ini = 0.0; s.arp = ar; s.sons = []; s.trans = None; s.imgs = []; s.esc_tela = []; s.blocos = []
+        s.f, s.nome = f, nome; s.clima = MU.clima(clima, **k); s.clima_nome = clima; s.ambiente = None; s.natureza = False; s.climas = []; s.abertas = []; s.luz_dentro = 1.5; s.chao, s.grav = chao, grav; s.sem = sem if sem is not None else len(f.cenas) + 1; s.atores = []; s.golpes = []; s.fixos = []; s.moveis = []; s.fis = Mundo(chao, grav); s.fx = Fx(chao, grav, s.sem); s.planos = []; s.cam = Cams(s); s.predios = []; s.falas = []; s.peso = peso; s.ve = vento; s.rajadas = []; s.altura = lambda x, y: 0.0; s.mat_chao = "concreto"; s._ag = None; s.leg = f.leg if legenda is None else legenda; s.ini = 0.0; s.arp = ar; s.sons = []; s.trans = None; s.imgs = []; s.esc_tela = []; s.blocos = []
     # ---- montar
     def ator(s, ficha, pos=(0, 0), olha=None, base="parado"): a = Ator(s, ficha, pos, olha, base); s.atores.append(a); return a
     def fixo(s, m): s.fixos.append(m); return s
@@ -58,6 +68,66 @@ class Cena(MU.Cenario):
         """Letreiro com texto."""
         k = s.imagem(RO.texto(txt, cor_, fundo, fonte, prop=larg / alt)); V = np.array([(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1)], float) * (larg / 2, 0, alt / 2); m = Malha(V, [(0, 1, 2), (0, 2, 3)], r=[(1, 0, k), (0, 0, k), (0, 1, k), (1, 1, k)], c=fundo, mat="pintura", aux=luz); m.n[:] = (0, 1, 0); m.f = m.f[:, ::-1].copy(); cx = caixa((larg + .1, .08, alt + .1), (0, -.05, 0), c="#2a2c32"); R = rz(math.radians(g)); s.fixo(m.move(p, R)); m2 = s.fixos[-1]; m2.r = m.r; s.fixo(cx.move(p, R)); return s
     def predio(s, p=(0, 0), **k): s.predios.append([p, k, None]); s.bloco(p, k.get('larg', 11), k.get('fundo', 8.5), k.get('andares', 3) * k.get('pe', 3.0), k.get('frente', 0), len(s.predios)); return len(s.predios) - 1
+    def porta(s, k):
+        """A porta da frente do prédio k: .p (no batente), .rua (1,6 m para fora), .dentro (1,9 m para dentro), .n (direção da rua)."""
+        from types import SimpleNamespace as NS
+        p, q, _ = s.predios[k]; P, n, _x = PR.lugar_porta(p, **{"larg": 11.0, "fundo": 8.5, **{a: b for a, b in q.items() if a in ("larg", "fundo", "frente", "estilo")}}); return NS(p=P, n=n, rua=P + n * 1.6, dentro=P - n * 1.9)
+    def entra(s, a, k, t, jeito="andar", ate=None):
+        """O ator vai até a porta do prédio k e entra (a porta abre e fecha sozinha). ate=(x, y): continua andando lá dentro. Devolve quando parou; c.passou = instante em que cruzou o batente (bom lugar para cortar)."""
+        d = s.porta(k); s._rua1 = True; return s._passa(a, [d.rua, d.dentro], t, jeito, ate)
+    def sai(s, a, k, t, jeito="andar", ate=None):
+        """De dentro do prédio k para a rua, pela porta."""
+        d = s.porta(k); s._rua1 = False; return s._passa(a, [d.dentro, d.rua], t, jeito, ate)
+    def _passa(s, a, L, t, jeito, ate):
+        for i, q in enumerate(L + ([pos3(ate)] if ate is not None else [])):
+            if dist(a.pos(t)[:2], q[:2]) > .25:
+                t0 = t; t = a.anda((q[0], q[1]), t, jeito=jeito, curva="lin")
+                if i == 1: s.passou = mix(t0, t, 1.6 / 3.5 if s._rua1 else 1.9 / 3.5)
+        return t
+    def abre_porta(s, k, t0, t1):
+        """Deixa a porta do prédio k aberta de t0 a t1 (quem passa por ela já a abre sozinho)."""
+        s.abertas.append((k, t0, t1)); return s
+    def _caminhos(s, p, k, fim):
+        """Trechos andados dentro do prédio, no desenho dele: ali não entra móvel e a divisória ganha vão. Voo e arremesso não contam: esses quebram."""
+        R = rz(math.radians(k.get("frente", 0.0))); X, Y = k.get("larg", 11.0) / 2 + .3, k.get("fundo", 8.5) / 2 + .3; L = []; T = np.arange(0, fim, 1 / 15); v = [(e["t"] - .1, e["t1"] + .1) for e in s.fis.ev if e["k"] == "varre"]
+        for a in s.atores:
+            P = (np.array([a.pos(t) for t in T]) - pos3(p)) @ R; d = np.linalg.norm(np.diff(P, axis=0), axis=1) * 15
+            L += [(P[i], P[i + 1]) for i in range(len(T) - 1) if d[i] < 8 and abs(P[i, 0]) < X and abs(P[i, 1]) < Y and not any(x < T[i] < y for x, y in v)]
+        return L
+    def atravessados(s, fim=None):
+        """Quem passa andando por dentro de parede inteira: [(t, ator)]."""
+        F = s.fis; R = []
+        if not F.malhas: return R
+        pt = {d["i"] for d in F.portas}; ok = np.array([F.tipo[i] in ("tijolo", "concreto", "pedra", "metal") and not F.fantasma[i] and i not in pt and not F.solta[F.est[i]] for i in range(len(F.malhas))]); T = np.arange(0, fim or s.fim, 1 / 12)
+        for a in s.atores:
+            P = np.array([a.pos(t) for t in T]) + [0, 0, 1.0 * a.esc]; u = -9
+            for i in range(1, len(T)):
+                if not a.visivel(T[i]) or dist(P[i], P[i - 1]) < .02 or T[i] - u < 1.5: continue
+                for q in np.linspace(0, 1, 2 + int(dist(P[i], P[i - 1]) / .12)):
+                    x = mix(P[i - 1], P[i], q); k = np.where(ok & np.all((F.lo < x) & (F.hi > x), 1))[0]; k = [j for j in k if (F.pl[j][:, :3] @ x + F.pl[j][:, 3]).max() < 0 and (s.grv is None or s.grv.t_sol[j] > T[i] + .2)]
+                    if k: R.append((T[i], a)); u = T[i]; break
+        return R
+    def _portas(s, fim):
+        """Quando cada porta abre: só para quem realmente cruza o batente andando (quem é arremessado arrebenta)."""
+        T = np.arange(0, fim + 1 / 30, 1 / 30); N_ = {q[2]: i for i, q in enumerate(s.predios)}
+        for d in s.fis.portas:
+            J = [(a, b, 1.0) for k, a, b in s.abertas if k == N_.get(d["e"])]
+            for a in s.atores:
+                P = np.array([a.pos(t) for t in T]) - d["c"]; n = P @ d["n"]; u = P @ d["u"]; cr = np.where((n[:-1] * n[1:] <= 0) & (np.abs(n[1:] - n[:-1]) > 1e-4) & (np.abs(u[1:]) < .75) & (np.abs(P[1:, 2] + 1.1) < 1.0))[0]
+                for i in cr:
+                    if np.linalg.norm(P[i + 1] - P[i]) * 30 > 8: continue
+                    j = i
+                    while j > 0 and abs(n[j]) < 1.05 and i - j < 75: j -= 1
+                    m = i + 1
+                    while m < len(T) - 1 and abs(n[m]) < 1.15 and m - i < 75: m += 1
+                    J.append((T[j] - .12, T[m], 1.0 if n[i] > 0 else -1.0))
+            d["ab"] = J; [s.fx.sons.extend([(a, "porta", d["c"], 0), (b + .42, "bate_porta", d["c"], 0)]) for a, b, _ in J]
+    def _gira_portas(s, B, w):
+        for d in s.fis.portas:
+            x = sum(q * suave(0, 1, (w - a) / .38) * (1 - suave(0, 1, (w - b) / .5)) for a, b, q in d.get("ab", ()) if a < w < b + .5)
+            if s.grv is None: B[d["osso"], :3, :3] = np.eye(3)
+            if not x: continue
+            R = np.eye(4); q = lim(x, -1, 1) * 1.75 * (1 if np.cross(d["u"], -d["n"])[2] > 0 else -1); R[:3, :3] = rz(q); R[:3, 3] = d["dob"] - R[:3, :3] @ d["dob"]; k = d["osso"]; B[k] = np.vstack([B[k, :3] @ R, B[k, 3:]])
     def bloco(s, p, larg, fundo, alt, g=0.0, k=0):
         """Volume que a câmera não atravessa."""
         (larg, fundo) = (fundo, larg) if abs(math.sin(math.radians(g))) > .7 else (larg, fundo); s.blocos.append((np.array([p[0] - larg / 2, p[1] - fundo / 2, -1.0]), np.array([p[0] + larg / 2, p[1] + fundo / 2, alt]), k))
@@ -67,6 +137,12 @@ class Cena(MU.Cenario):
     def muro(s, a, b, **k): return PR.muro(s.fis, a, b, **k)
     def torre(s, p, **k): return PR.torre(s.fis, (*p, 0) if len(p) == 2 else p, **k)
     def objeto(s, malhas, p=(0, 0, 0), g=0.0, **k): return PR.objeto(s.fis, malhas if isinstance(malhas, list) else [malhas], p, g, **k)
+    def modelo(s, arquivo, p=(0, 0, 0), g=0.0, alt=None, solta=False, quebra=False, mat="liso", **k):
+        """Modelo 3D de fora (GLB, GLTF, FBX, OBJ, STL ou .blend). alt = altura em metros. solta: objeto que voa quando leva pancada; quebra: entra na física parado."""
+        from .blender import importa
+        m = importa(os.path.join(s.f.pasta, arquivo) if not os.path.isabs(arquivo) else arquivo, alt, mat)
+        if solta or quebra: return s.objeto(m, p if len(p) == 3 else (*p, 0), g, solta=solta, fixa=not solta, nome=os.path.basename(arquivo), **k)
+        s.fixo(m.move(p if len(p) == 3 else (*p, 0), rz(math.radians(g)))); return m
     def espada(s, a, c="#cfd6e4", c2=None, t0=-9, t1=1e9, comp=.95, mao="D", brilho=None): m = junta(espada(c, c2, comp)); (m.pinta(mat="luz", aux=.35) if brilho else None); k = 1 if mao == "D" else -1; a.leva(m, mao, t0, t1, rx(0) @ base_z((k * .25, 1, .15)) , (k * .07, .0, 0)); a.lamina = comp; return m
     # ---- acontecimentos que mexem em tudo
     def atravessa(s, a, t0, t1, raio=.62, forca=.7):
@@ -93,6 +169,7 @@ class Cena(MU.Cenario):
         if olha is not None: a.olha(olha, t - .15)
         if rosto or v.cara: a.rosto(rosto or v.cara, t - .1, .18)
         g = gesto if gesto is not None else v.gesto
+        if not g and a._nome_base(t) in ("luta", "guarda", "guarda_vilao"): a.posa("guarda_baixa", t - .12, v.dur + .2, .2, .25, ("me", "md", "ce", "cd", "he", "hd", "oe", "od"))   # o punho não tapa a boca
         if g: a.gesto(g, t + .05, max(.7, min(v.dur * .8, 2.2)))
         return t + v.dur
     def conversa(s, L, t=.4, pausa=.22):
@@ -144,7 +221,8 @@ class Cena(MU.Cenario):
             elif e["k"] == "varre": ks = np.linspace(e["t"], e["t1"], max(3, int((e["t1"] - e["t"]) * 60))); P = [e["f"](t) for t in ks]; u = P[0]; fo.append((u, e["r"] * 1.7)); [fo.append((q, e["r"] * 1.7)) or (u := q) for q in P if dist(q, u) > .9]
             elif e["k"] == "feixe": a, b = np.asarray(e["f0"](e["t"]), float), np.asarray(e["f1"]((e["t"] + e["t1"]) / 2), float); n = int(dist(a, b) / .9) + 2; fo += [(a + (b - a) * q, e["r"] * 1.5) for q in np.linspace(0, 1, n)]
         for q in s.predios:
-            p, k, _ = q; L = max(k.get("larg", 11), k.get("fundo", 8.5)) * .8 + 3; perto = [(c, r) for c, r in fo if math.hypot(c[0] - p[0], c[1] - p[1]) < L]; k = dict(k); k["cor_"] = k.pop("cor", k.get("cor_")); q[2] = PR.predio(F, p, focos=perto[:60], sem=k.pop("sem", s.sem + len(fo) % 7), **k)
+            p, k, _ = q; L = max(k.get("larg", 11), k.get("fundo", 8.5)) * .8 + 3; perto = [(c, r) for c, r in fo if math.hypot(c[0] - p[0], c[1] - p[1]) < L]; k = dict(k); k["cor_"] = k.pop("cor", k.get("cor_")); q[2] = PR.predio(F, p, cam=s._caminhos(p, k, fim), focos=perto[:60], sem=k.pop("sem", s.sem + len(fo) % 7), **k)
+        if F.malhas: F.lo = np.array([q.min(0) for q in F.pts]); F.hi = np.array([q.max(0) for q in F.pts])
         for e in F.ev:
             if e["k"] == "derruba" and isinstance(e["est"], tuple): e["est"] = s.predios[e["est"][1]][2]
         if F.ev or F.nest:
@@ -154,8 +232,10 @@ class Cena(MU.Cenario):
         if s.grv: s.fx.da_fisica(s.grv, list(TIPOS))
         t = time.time(); [a.prepara(fim) for a in s.atores]
         if avisa and s.atores: avisa(f"  atores: {len(s.atores)} ({time.time() - t:.1f} s)")
+        if F.portas: s._portas(fim)
         ul = -9.0
         for g in sorted(s.golpes, key=lambda g: g["t"]):
+            if isinstance(g["em"], Ator) and g.get("arma"): g["p"] = g["de"].contato(g)
             if not g["fx"]: continue
             s.fx.impacto(g["t"], g["p"], g["dir"], g["forca"])
             if g["forca"] >= 6: s.fx.tela.append((g["t"], .22, dict(linhas=.55, aberra=.02)))
@@ -176,11 +256,16 @@ class Cena(MU.Cenario):
             P = []
             for i, m in enumerate(F.malhas): m.b[:] = 0; m.b[:, 0] = s.nb + i if s.grv else 0; P.append(m)
             s.b_fis = s.nb; s.nb += len(F.malhas) if s.grv else 0; est = np.array(F.est)
+            pt = {d["i"] for d in F.portas}
+            for d in F.portas: d["osso"] = s.b_fis + d["i"]
+            if not s.grv:   # sem física: as portas ganham osso próprio, o resto fica parado
+                for d in F.portas: d["osso"] = s.nb; P[d["i"]].b[:, 0] = s.nb; s.nb += 1; L.append((P[d["i"]], True))
+                P = [m for i, m in enumerate(P) if i not in pt]
             if s.grv: L.append((junta(P), True))
             else: L += [(junta([P[i] for i in range(a, min(a + 300, len(P)))]), False) for a in range(0, len(P), 300)]
         L += [(m, False) for m in s.fixos]; lay = 0
         for a in s.atores:
-            m = a.P.m.copia(); m.b = (m.b + s.nb).astype("u2"); a.b0 = s.nb; s.nb += a.P.nos; q = m.m == MAT["imagem"]; m.r[q, 2] = lay; a.lay = lay; lay += 2; a.emb = None; em = a.f.get("roupa", {}).get("tronco", {}).get("emblema") or a.P.f.get("emblema"); q = m.m == MAT["pintura"]
+            m = HB.colore(a.P.m) if s.f.partes else a.P.m.copia(); m.b = (m.b + s.nb).astype("u2"); a.b0 = s.nb; s.nb += a.P.nos; q = m.m == MAT["imagem"]; m.r[q, 2] = lay; a.lay = lay; lay += 2; a.emb = None; em = a.f.get("roupa", {}).get("tronco", {}).get("emblema") or a.P.f.get("emblema"); q = m.m == MAT["pintura"]
             if q.any() and em: m.r[q, 2] = lay; im.append((lay, RO.emblema(em, a.f["roupa"]["tronco"].get("cor_emblema", "#ffffff")))); lay += 1
             L.append((m, True)); a.ult = None
             for it in a.itens: m2 = it[0].copia(); m2.b[:] = 0; m2.b[:, 0] = s.nb; L.append((m2, True)); it_b = s.nb; s.nb += 1; a.__dict__.setdefault("it_b", []).append((it_b, it))
@@ -205,6 +290,7 @@ class Cena(MU.Cenario):
     def ossos(s, w, quem=None, esconde=None):
         B = np.zeros((s.nb, 4, 4), "f4"); B[0] = np.eye(4); B[:, 3] = (1, 0, 0, 0)
         if s.grv: k = s.b_fis; B[k:k + s.grv.n, :3] = s.grv.matrizes(w); B[k:k + s.grv.n, 3, 0] = s.grv.visivel(w)
+        if s.fis.portas: s._gira_portas(B, w)
         for a in s.atores:
             vi = a.visivel(w) and a is not esconde; q = slice(a.b0, a.b0 + a.P.nos)
             if vi: B[q, :3] = a.matrizes(w); B[q, 3, 1] = a.brilha(w); B[q, 3, 3] = a.dissolve(w)
@@ -223,12 +309,23 @@ class Cena(MU.Cenario):
         for t, d, k in s.climas:
             if w >= t: c = MU.mistura_clima(c, k, suave(0, 1, (w - t) / max(d, 1e-3))) if w < t + d else k
         return c
+    def _pela_porta(s, a, p):
+        for d in s.fis.portas:
+            x, y = (a - d["c"]) @ d["n"], (p - d["c"]) @ d["n"]
+            if x * y < 0: q = a + (p - a) * (x / (x - y)) - d["c"]; return abs(q @ d["u"]) < .6 and -1.1 < q[2] < 1.15
+        return False
+    def _luz_dentro(s, C):
+        """Câmera dentro de um prédio: acende o teto da sala, como num set de cinema."""
+        for lo, hi, _ in s.blocos:
+            if np.all(C.p > lo) and np.all(C.p < hi): m = C.p + (C.alvo - C.p) * .55; return [(m[0], m[1], C.alvo[2] + 1.15, 7.5, *(np.array([1.0, .84, .62]) * s.luz_dentro))]
+        return []
     def _desvia(s, C):
         """Nenhuma câmera automática fica atrás ou dentro de um prédio: ela chega mais perto e abre a lente para enquadrar igual."""
         from .tela import Cam as K_
         a, v = C.alvo, C.p - C.alvo; L = np.linalg.norm(v); d = v / max(L, 1e-6); m = L; dv = np.where(np.abs(d) < 1e-6, 1e-6, d)
         for lo, hi, _ in s.blocos:
             lo, hi = lo - .25, hi + .25; t0, t1 = (lo - a) / dv, (hi - a) / dv; en, sa = np.minimum(t0, t1).max(), np.maximum(t0, t1).min()
+            if np.all(a > lo + .25) and np.all(a < hi - .25) and s._pela_porta(a, C.p): continue   # vê pela porta aberta
             if np.all(a > lo + .25) and np.all(a < hi - .25): m = min(m, max(sa - .55, .8))   # o alvo está dentro: a câmera também fica
             elif en < sa and 0 < en < m: m = max(en, .7)
         if m >= L - 1e-3: return C
@@ -254,7 +351,7 @@ class Cena(MU.Cenario):
                 if at is a and r is not None and r - .05 <= tf < r + v.dur + .1: b = v.boca(tf - r)
             e = a.expressao(w, b); k = repr([(x, np.round(y, 2)) for x, y in e.items()])
             if k != a.ult: a.ult = k; im, gl = RO.rosto(dict(a.f.get("rosto", {}), pele=a.f.get("pele", "pele2"), cor_cabelo=(a.f.get("cabelo") or {}).get("cor")), e, w); T.imagem(a.lay, im); tem = gl is not None; (T.imagem(a.lay + 1, gl if tem else im * 0) if tem or getattr(a, "tg", True) else None); a.tg = tem
-        lz = s.fx.luz_em(w); d = lambda x: dist(x[:3], cam.p); lz = sorted(lz, key=lambda x: d(x) - x[3] * 2)[:16]; memo = {}
+        lz = s.fx.luz_em(w); d = lambda x: dist(x[:3], cam.p); lz = sorted(lz, key=lambda x: d(x) - x[3] * 2)[:16]; lz = lz[:15] + s._luz_dentro(cam) if s.blocos else lz; memo = {}
         def estado(t):
             t = lim(t, 0, p.dur); u = p.mundo(t)
             if t not in memo: memo[t] = (s.ossos(u, esconde=esc), s.camera(p, t), lz)
@@ -262,9 +359,10 @@ class Cena(MU.Cenario):
         fx = s.fx.em(w); ar = s.arp or cl.get("ar")
         if ar:
             for n in ([ar] if isinstance(ar, str) else ar): fx = np.concatenate([fx, s.fx.ar(n, w, cam, vento=s.vento(w))])
-        e = s.fx.escreve_tela(w); [e.update({k: v}) for t0, dd, K in s.esc_tela if t0 <= w < t0 + dd for k, v in K.items()]; e["crateras"] = [(q_[0], q_[1], r, b * math.exp(-(w - t0) * .5)) for t0, q_, r, b in s.fx.crat[:8] if w >= t0]; e["ondas"] = [(q_, R * FACIL["sai"](lim((w - t0) / dd)), f * (1 - (w - t0) / dd)) for t0, dd, q_, R, f in s.fx.ondas if t0 <= w < t0 + dd]
+        tl_ = p.filme(w); cla = [(tl_ - p.filme(t0), v_) for t0, dd, K in s.fx.tela + s.esc_tela if "clarao" in K and t0 <= w < t0 + max(dd, .2) for v_ in (K["clarao"],)]; e = s.fx.escreve_tela(w); [e.update({k: v}) for t0, dd, K in s.esc_tela if t0 <= w < t0 + dd for k, v in K.items()]; e.pop("clarao", 0); e.update(clarao=max(v_ * (1 - q_ / .13) for q_, v_ in cla)) if any(q_ < .13 for q_, _ in cla) else None; e["crateras"] = [(q_[0], q_[1], r, b * math.exp(-(w - t0) * .5)) for t0, q_, r, b in s.fx.crat[:8] if w >= t0]; e["ondas"] = [(q_, R * FACIL["sai"](lim((w - t0) / dd)), f * (1 - (w - t0) / dd)) for t0, dd, q_, R, f in s.fx.ondas if t0 <= w < t0 + dd]
         if "linhas" in e and "centro" not in e: gp = [g for g in s.golpes if abs(w - g["t"]) < .4]; e["centro"] = tuple(lim(x, .1, .9) for x in cam.tela(gp[-1]["p"])[:2]) if gp else (.5, .45)
         if limpo: e = {k: e[k] for k in ("crateras",)}
+        if s.f.partes: fx = fx[:0]; ab_ = 0
         if s.trans: a_, b_ = s.trans; e["preto"] = max(e.get("preto", 0), 1 - lim(tf / a_) if a_ else 0, 1 - lim((s.dur - tf) / b_) if b_ else 0)
         fo = p.k.get("foco"); 
         if fo is not None: P_ = fo.cabeca(w) if isinstance(fo, Ator) else fo(w) if callable(fo) else pos3(fo); Df = float((P_ - cam.p) @ cam.R[:, 1]); fo = (Df, p.k.get("desfoque", 1.0))

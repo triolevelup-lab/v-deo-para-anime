@@ -102,11 +102,11 @@ class Tela:
         s.ff.use(); s.ff.clear(); tem = fx is not None and len(fx)
         if tem:
             fx = np.asarray(fx, "f4"); d = (fx[:, :3] - cam.p) @ cam.R[:, 1]; tam = np.maximum(fx[:, 3], fx[:, 4]); fx = fx[d > -tam]; d = d[d > -tam]; o = np.argsort(-d); fx = fx[o][-24000:]; mole = np.isin(fx[:, 11], FX_MOLE)
-            s._tex(s.pf, tD=s.D, uRuido=s.ruido); s._u(s.pf, uVP=VP.T, uInv=inv.T, uDir=tuple(cam.R[:, 0]), uCima=tuple(cam.R[:, 2]), uCam=tuple(cam.p), uT=rel, uLP=LP, uLC=LC, uNL=min(16, len(lz)), **K); c.enable(c.BLEND); c.blend_func = c.ONE, c.ONE_MINUS_SRC_ALPHA
+            s._tex(s.pf, tD=s.D, tG=s.N, uRuido=s.ruido); s._u(s.pf, uVP=VP.T, uInv=inv.T, uDir=tuple(cam.R[:, 0]), uCima=tuple(cam.R[:, 2]), uCam=tuple(cam.p), uT=rel, uLP=LP, uLC=LC, uNL=min(16, len(lz)), **K); c.enable(c.BLEND); c.blend_func = c.ONE, c.ONE_MINUS_SRC_ALPHA
             for fb, sel in ((s.fm, mole), (s.ff, ~mole)):
                 L = fx[sel]; fb.use()
                 if fb is s.fm: fb.clear()
-                if len(L): s._tex(s.pf, tD=s.D, uRuido=s.ruido); s._u(s.pf, uTela=tuple(float(v) for v in fb.size)); s.iv.orphan(s.iv.size); s.iv.write(L.tobytes()); s.vf.render(c.TRIANGLE_STRIP, vertices=4, instances=len(L))
+                if len(L): s._tex(s.pf, tD=s.D, tG=s.N, uRuido=s.ruido); s._u(s.pf, uTela=tuple(float(v) for v in fb.size)); s.iv.orphan(s.iv.size); s.iv.write(L.tobytes()); s.vf.render(c.TRIANGLE_STRIP, vertices=4, instances=len(L))
                 if fb is s.fm:
                     c.disable(c.BLEND); s.f2.use(); s._tex(s.pj, tC=cor_, tF=s.m1); s._u(s.pj, uNOnda=0, uAsp=H / W); s.q[s.pj].render(); cor_ = s.t2; c.enable(c.BLEND)
             c.disable(c.BLEND)

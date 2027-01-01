@@ -24,9 +24,10 @@ def _materiais(bpy):
     return faz
 def _malha(bpy, nome, m, mats, v=None, img=None):
     """Malha do motor -> objeto do Blender com cor por vértice, UV do rosto e materiais."""
-    me = bpy.data.meshes.new(nome); v = m.v if v is None else v; f = np.asarray(m.f, "i4"); me.vertices.add(len(v)); me.vertices.foreach_set("co", np.asarray(v, "f4").ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 3, "i4")); me.polygons.foreach_set("loop_total", np.full(len(f), 3, "i4")); mf = np.asarray(m.m)[f[:, 0]]; U = np.unique(mf); ix = np.zeros(len(f), "i4")
+    me = bpy.data.meshes.new(nome); v = m.v if v is None else v; f = np.array(m.f, "i4"); g_ = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); ru = np.einsum("ij,ij->i", g_, np.asarray(m.n, float)[f].sum(1)) < 0; f[ru] = f[ru][:, ::-1];   # face virada ao contrário fica preta no Cycles
+    me.vertices.add(len(v)); me.vertices.foreach_set("co", np.asarray(v, "f4").ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 3, "i4")); me.polygons.foreach_set("loop_total", np.full(len(f), 3, "i4")); mf = np.asarray(m.m)[f[:, 0]]; U = np.unique(mf); ix = np.zeros(len(f), "i4")
     for k, u in enumerate(U): me.materials.append(img if img is not None and u == MAT["imagem"] else mats(int(u))); ix[mf == u] = k
-    me.polygons.foreach_set("material_index", ix); ca = me.color_attributes.new("cor", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.c_[_srgb(m.c), np.ones(len(v))].astype("f4").ravel()); uv = me.uv_layers.new(name="UV"); uv.data.foreach_set("uv", np.c_[np.asarray(m.r)[f.ravel(), 0], 1 - np.asarray(m.r)[f.ravel(), 1]].astype("f4").ravel()); me.update(); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); nr = np.asarray(m.n, float); l = np.linalg.norm(nr, axis=1, keepdims=True); me.normals_split_custom_set_from_vertices((nr / np.maximum(l, 1e-6)).tolist()); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); return o
+    me.polygons.foreach_set("material_index", ix); ca = me.color_attributes.new("cor", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.c_[_srgb(m.c), np.ones(len(v))].astype("f4").ravel()); uv = me.uv_layers.new(name="UV"); uv.data.foreach_set("uv", np.asarray(m.r)[f.ravel(), :2].astype("f4").ravel()); me.update(); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); nr = np.asarray(m.n, float); l = np.linalg.norm(nr, axis=1, keepdims=True); me.normals_split_custom_set_from_vertices((nr / np.maximum(l, 1e-6)).tolist()); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); return o
 def _curvas(bpy, alvo, caminho, fr, V):
     """Grava quadros-chave em bloco (rápido)."""
     if not alvo.animation_data: alvo.animation_data_create()
@@ -43,6 +44,10 @@ def _mundo(bpy, c, w=0.0):
     k = c.clima_em(w); sc = bpy.context.scene; wo = bpy.data.worlds.new("ceu"); sc.world = wo; wo.use_nodes = True; nt = wo.node_tree; bg = nt.nodes["Background"]; tc, se, ra = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeValToRGB"); nt.links.new(tc.outputs["Generated"], se.inputs["Vector"]); nt.links.new(se.outputs["Z"], ra.inputs["Fac"]); nt.links.new(ra.outputs["Color"], bg.inputs["Color"]); e = ra.color_ramp.elements; e[0].position, e[0].color = .0, (*_srgb(cor(k["horizonte"])), 1); e[1].position, e[1].color = .55, (*_srgb(cor(k["zenite"])), 1); bg.inputs["Strength"].default_value = .9
     L = bpy.data.lights.new("sol", "SUN"); L.energy = 4.2 * k.get("sol_forca", 1.35) / 1.35; L.color = _srgb(cor(k.get("sol_cor", "#fff0d8"))); L.angle = .02; o = bpy.data.objects.new("sol", L); sc.collection.objects.link(o); d = norm(k["sol"]); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = quat(base_z(d))
 def _rosto_mat(bpy, img, i): m = bpy.data.materials.new(f"rosto{i}"); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = img; nt.links.new(t.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .7; b.inputs["Subsurface Weight"].default_value = .1; b.inputs["Subsurface Radius"].default_value = (.02, .008, .004); return m
+def _foto(a, im):
+    """Rosto desenhado por cima da pele (o desenho é transparente)."""
+    from PIL import Image
+    x = np.asarray(im, float) / 255; al = x[..., 3:4]; p = np.asarray(cor(a.f.get('pele', 'pele2')), float)[:3]; return Image.fromarray((np.clip(x[..., :3] + (1 - al) * p, 0, 1) * 255).astype('u1'))
 def _rosto(c, a, tf, w):
     from . import rosto as RO
     b = None
@@ -74,7 +79,7 @@ def exporta(f, qual, saida, glb=None, avisa=print):
         ult, k_, im0 = None, 0, None
         for j, tf in enumerate(tfs):   # rosto falando: sequência de imagens
             s, faz = _rosto(c, a, tf, W[j])
-            if s != ult: ult = s; im0 = Image.fromarray(faz()).convert("RGB").resize((512, 512))
+            if s != ult: ult = s; im0 = _foto(a, faz()).resize((512, 512))
             im0.save(os.path.join(rd, f"{a.nome}_{j + 1:04d}.png"), compress_level=1)
         img = bpy.data.images.load(os.path.join(rd, f"{a.nome}_0001.png")); img.source = "SEQUENCE"; mr = _rosto_mat(bpy, img, a.nome); tx = next(x for x in mr.node_tree.nodes if x.type == "TEX_IMAGE"); tx.image_user.frame_duration = n; tx.image_user.use_auto_refresh = True
         o = _malha(bpy, a.nome, m, mats, img=mr); ar = bpy.data.armatures.new(a.nome + "_ossos"); ao = bpy.data.objects.new(a.nome + "_ossos", ar); sc.collection.objects.link(ao); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode="EDIT"); P0 = a.md.P; nm = []
@@ -107,8 +112,51 @@ def cinema(f, tf, saida, amostras=48, altura=1920, avisa=print):
             if not len(fa): continue
             q = m.copia(); q.n = nr; q.f = fa
         a = next((a for a in c.atores if mv and a.b0 <= m.b[0, 0] < a.b0 + a.P.nos), None); mr = None
-        if a is not None: r = os.path.join(td, a.nome + ".png"); Image.fromarray(_rosto(c, a, t, w)[1]()).convert("RGB").save(r); mr = _rosto_mat(bpy, bpy.data.images.load(r), a.nome)
+        if a is not None: r = os.path.join(td, a.nome + ".png"); _foto(a, _rosto(c, a, t, w)[1]()).save(r); mr = _rosto_mat(bpy, bpy.data.images.load(r), a.nome)
         _malha(bpy, f"m{i}", q, mats, v, mr)
     for x in c.fx.luz_em(w)[:12]:
         L = bpy.data.lights.new("l", "POINT"); e = np.array(x[4:7], float); m_ = max(e.max(), 1e-3); L.energy = m_ * 60; L.color = e / m_; L.shadow_soft_size = .25; o = bpy.data.objects.new("l", L); o.location = x[:3]; sc.collection.objects.link(o)
     K = bpy.data.cameras.new("c"); K.sensor_fit = "VERTICAL"; K.sensor_height = 24; K.lens = 12 / math.tan(math.radians(C.fov) / 2); K.dof.use_dof = True; K.dof.focus_distance = max(.5, dist(C.p, C.alvo)); K.dof.aperture_fstop = 2.8; ko = bpy.data.objects.new("c", K); ko.rotation_mode = "QUATERNION"; ko.location = C.p; ko.rotation_quaternion = quat(np.stack([C.R[:, 0], C.R[:, 2], -C.R[:, 1]], 1)); sc.collection.objects.link(ko); sc.camera = ko; h = altura if f.H >= f.W else altura * 9 // 16; sc.render.resolution_x, sc.render.resolution_y = int(h * f.W / f.H), h; sc.render.engine = "CYCLES"; sc.cycles.samples = amostras; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.render.image_settings.file_format = "PNG"; sc.render.filepath = os.path.abspath(saida); avisa("  Cycles trabalhando..."); bpy.ops.render.render(write_still=True); return saida
+
+_LE = r"""
+import bpy, sys, numpy as np
+a, sai = sys.argv[-2:]; bpy.ops.wm.read_factory_settings(use_empty=True); e = a.lower().rsplit(".", 1)[-1]
+if e in ("glb", "gltf"): bpy.ops.import_scene.gltf(filepath=a)
+elif e == "fbx": bpy.ops.import_scene.fbx(filepath=a)
+elif e == "obj": bpy.ops.wm.obj_import(filepath=a)
+elif e == "stl": bpy.ops.wm.stl_import(filepath=a)
+elif e == "blend": bpy.ops.wm.open_mainfile(filepath=a, use_scripts=False)
+else: raise SystemExit("formato desconhecido: " + e)
+dg = bpy.context.evaluated_depsgraph_get(); V, N, F, C, b = [], [], [], [], 0; IM = {}
+for o in bpy.context.scene.objects:
+    if o.type not in ("MESH", "CURVE", "SURFACE", "FONT", "META") or o.hide_render: continue
+    me = o.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); n = len(me.loops)
+    if not n: continue
+    M = np.array(o.matrix_world); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; vi = np.empty(n, int); me.loops.foreach_get("vertex_index", vi); no = np.array([c.vector for c in me.corner_normals]) @ np.linalg.inv(M[:3, :3]); t = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get("loops", t); mi = np.empty(len(me.loop_triangles), int); me.loop_triangles.foreach_get("material_index", mi); t = t.reshape(-1, 3); cor = np.full((n, 3), .7); uv = None
+    if me.uv_layers.active: uv = np.empty(n * 2); me.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
+    for k, ms in enumerate(o.material_slots):
+        m = ms.material; L = np.unique(t[mi == k])
+        if m is None or not len(L): continue
+        c, img = np.array(m.diffuse_color[:3]), None
+        if m.use_nodes:
+            p = next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+            if p:
+                s = p.inputs["Base Color"]; c = np.array(s.default_value[:3])
+                if s.is_linked: img = next((x.image for x in m.node_tree.nodes if x.type == "TEX_IMAGE" and x.image and x.image.size[0]), None)
+        cor[L] = np.clip(c, 0, 1) ** (1 / 2.2)
+        if img is not None and uv is not None:
+            if img.name not in IM: w, h = img.size; IM[img.name] = np.array(img.pixels[:], "f4").reshape(h, w, 4)
+            I = IM[img.name]; h, w = I.shape[:2]; cor[L] = I[(uv[L, 1] % 1 * (h - 1)).astype(int), (uv[L, 0] % 1 * (w - 1)).astype(int), :3]
+    V.append(co[vi]); N.append(no); F.append(t + b); C.append(cor); b += n
+np.savez(sai, v=np.concatenate(V), n=np.concatenate(N), f=np.concatenate(F), c=np.concatenate(C))
+"""
+def importa(arquivo, alt=None, mat="liso"):
+    """Modelo 3D de fora -> Malha do motor, com as cores do material ou da textura. Pés no chão, centro na origem, altura alt (m)."""
+    import hashlib, subprocess, sys, tempfile; from .malha import Malha
+    h = hashlib.sha1(open(arquivo, "rb").read() + _LE.encode()).hexdigest()[:14]; cd = os.path.join(os.path.expanduser("~"), ".cache", "estudio-epico", "modelos"); os.makedirs(cd, exist_ok=True); z = os.path.join(cd, h + ".npz")
+    if not os.path.exists(z):
+        t = os.path.join(cd, "le_modelo.py"); open(t, "w").write(_LE); r = subprocess.run([sys.executable, "-I", t, os.path.abspath(arquivo), z], capture_output=True, text=True)
+        if r.returncode or not os.path.exists(z): raise SystemExit(("Falta o Blender. Rode: estudio.py preparar --blender" if "No module named 'bpy'" in r.stderr else f"Não consegui abrir {arquivo}: {r.stderr[-300:]}"))
+    d = np.load(z); v = d["v"]; lo, hi = v.min(0), v.max(0); v = v - [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]; e = (alt / max(hi[2] - lo[2], 1e-6)) if alt else 1.0
+    if len(d["f"]) > 400000: raise SystemExit(f"{os.path.basename(arquivo)} tem {len(d['f'])} triângulos. Reduza no Blender (modificador Decimate) para menos de 400 mil.")
+    m = Malha(v * e, d["f"], d["n"], c=(.7, .7, .7), mat=mat); m.c[:, :3] = d["c"]; return m

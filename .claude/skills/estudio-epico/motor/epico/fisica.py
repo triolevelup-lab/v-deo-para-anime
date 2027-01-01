@@ -11,6 +11,7 @@ def _planos(pts):
     except Exception: lo, hi = pts.min(0), pts.max(0); return np.r_[np.c_[np.eye(3), -hi], np.c_[-np.eye(3), lo]], float(np.prod(np.maximum(hi - lo, .02)))
 class Mundo:
     def __init__(s, chao=0.0, grav=9.8, hz=120):
+        s.portas = []
         s.chao, s.grav, s.hz = chao, grav, hz; s.malhas = []; s.pts = []; s.pl = []; s.vol = []; s.tipo = []; s.fixa = []; s.est = []; s.nest = 0; s.solta = []; s.resist = []; s.nomes = []; s.ev = []; s.atores = []; s.lig_ok = []; s.fantasma = []; s.some = []
     def nova(s, nome="", solta=False, resist=2.2):
         """Abre uma construção (ou objeto). solta=True: objeto que pode ser empurrado inteiro (carro, mesa)."""

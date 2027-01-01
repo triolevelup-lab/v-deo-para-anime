@@ -29,10 +29,12 @@ def main():
     a = A("falas", "mostra as falas por personagem, prontas para copiar"); a.add_argument("pasta"); a.add_argument("--marcas", action="store_true", help="com marcas de emoção em inglês, [angry]")
     a = A("ouvir", "entende os áudios que a pessoa mandou e casa com as falas"); a.add_argument("pasta"); a.add_argument("arquivos", nargs="*"); a.add_argument("--sem-apertar", action="store_true")
     a = A("elenco", "ficha de cada personagem (elenco.jpg)"); a.add_argument("pasta")
-    a = A("quadros", "folha de quadros (quadros.jpg)"); a.add_argument("pasta"); a.add_argument("-t", help="tempos em segundos: 1.2,3,4.5"); a.add_argument("-n", type=int); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--altura", type=int); a.add_argument("-o", default=None)
+    a = A("partes", "corpo colorido por partes, com nomes e hitbox (partes.jpg)"); a.add_argument("pasta"); a.add_argument("nomes", nargs="*")
+    a = A("quadros", "folha de quadros (quadros.jpg)"); a.add_argument("pasta"); a.add_argument("-t", help="tempos em segundos: 1.2,3,4.5"); a.add_argument("-n", type=int); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--altura", type=int); a.add_argument("-o", default=None); a.add_argument("--partes", action="store_true", help="corpo colorido por partes e hitbox, para conferir o movimento de cada braço e perna")
     a = A("quadro", "um quadro grande (quadro.png)"); a.add_argument("pasta"); a.add_argument("t", type=float); a.add_argument("--altura", type=int, default=1920)
-    a = A("conferir", "confere rosto, enquadramento, cortes e falas"); a.add_argument("pasta")
-    for n, h in (("rascunho", "vídeo bem rápido e feio, para ver o ritmo"), ("previa", "vídeo pequeno com som"), ("filme", "vídeo final em alta")): a = A(n, h); a.add_argument("pasta"); a.add_argument("--tempo-max", type=float, default=None, help="para em N segundos e guarda o que fez"); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--obreiros", type=int); a.add_argument("--media", action="store_true", help="1280 de altura em vez de 1920")
+    a = A("conferir", "confere rosto, enquadramento, cortes e falas (e o MP4, com --video)"); a.add_argument("pasta"); a.add_argument("--video", nargs="?", const="", help="confere também o vídeo pronto")
+    a = A("guardar", "guarda os personagens do filme para os próximos (personagens/nome.json)"); a.add_argument("pasta"); a.add_argument("nomes", nargs="*")
+    for n, h in (("rascunho", "vídeo bem rápido e feio, para ver o ritmo"), ("previa", "vídeo pequeno com som"), ("filme", "vídeo final em alta")): a = A(n, h); a.add_argument("pasta"); a.add_argument("--tempo-max", type=float, default=None, help="para em N segundos e guarda o que fez"); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--obreiros", type=int); a.add_argument("--media", action="store_true", help="1280 de altura em vez de 1920"); a.add_argument("--sem-musica", action="store_true", help="outra versão só com falas e efeitos (rápida, depois do vídeo pronto)")
     a = A("som", "só o som (som.mp3) e a lista do que toca; ajusta volumes"); a.add_argument("pasta"); a.add_argument("--volumes", help="voz=100,efeitos=90,ambiente=80,musica=60")
     a = A("musica", "acha as explosões de uma música"); a.add_argument("arquivo")
     a = A("pagina", "página do estúdio para a pessoa assistir e pedir mudanças (estudio.html)"); a.add_argument("pasta")
@@ -61,15 +63,24 @@ def main():
     elif o.c == "musica": from epico.musica import explosoes; from epico.voz import carregar; x = carregar(o.arquivo, 48000, 2).T; print(f"{x.shape[1] / 48000:.1f} s. Explosões (da mais forte para a mais fraca): {explosoes(x, 4)}")
     else:
         from epico import render as R
-        if o.c in ("rascunho", "previa", "filme"): q = "media" if o.c == "filme" and o.media else dict(rascunho="rascunho", previa="previa", filme="final")[o.c]; r = R.mp4(d, J(o.c + ".mp4"), q, tempo_max=o.tempo_max, de=o.de, ate=o.ate, obreiros=o.obreiros); print("Pronto:", os.path.abspath(r)) if r else sys.exit(3); return
+        if o.c in ("rascunho", "previa", "filme"): q = "media" if o.c == "filme" and o.media else dict(rascunho="rascunho", previa="previa", filme="final")[o.c]; r = R.mp4(d, J(o.c + ("-sem-musica" if o.sem_musica else "") + ".mp4"), q, volumes=dict(musica=0) if o.sem_musica else None, tempo_max=o.tempo_max, de=o.de, ate=o.ate, obreiros=o.obreiros); print("Pronto:", os.path.abspath(r)) if r else sys.exit(3); return
+        if getattr(o, "partes", False): from epico import filme as FI; FI.PARTES_COR[0] = True
         f = R.abre(d)
         if o.c == "elenco": print("Pronto:", os.path.abspath(R.elenco(f, J("elenco.jpg"))))
+        elif o.c == "partes": print("Pronto:", os.path.abspath(R.partes(f, J("partes.jpg"), nomes=[n.lower() for n in o.nomes])))
         elif o.c == "quadros":
             f.prepara(print); ts = [float(x) for x in o.t.split(",")] if o.t else None
             if ts is None and (o.de is not None or o.ate is not None): import numpy as np; ts = list(np.linspace(o.de or 0, min(o.ate or f.dur, f.dur - .03), o.n or 16))
-            print("Pronto:", os.path.abspath(R.folha(f, o.o or J("quadros.jpg"), o.n, ts, o.altura)))
+            print("Pronto:", os.path.abspath(R.folha(f, o.o or J("quadros-partes.jpg" if o.partes else "quadros.jpg"), o.n, ts, o.altura)))
         elif o.c == "quadro": R._png(R.Pintor(f, o.altura if f.H > f.W else o.altura * 9 // 16, 8)(o.t), J("quadro.png")); print("Pronto:", os.path.abspath(J("quadro.png")))
-        elif o.c == "conferir": from epico.conferir import confere; confere(f)
+        elif o.c == "conferir":
+            from epico.conferir import confere, confere_video
+            if o.video is None: confere(f)
+            else: f.prepara(); confere_video(o.video or next(J(n) for n in ("filme.mp4", "previa.mp4", "rascunho.mp4") if os.path.exists(J(n))), f)
+        elif o.c == "guardar":
+            import json; P = os.path.join(os.path.dirname(os.path.abspath(d)), "personagens"); os.makedirs(P, exist_ok=True)
+            for a_ in {a.nome: a for c in f.cenas for a in c.atores}.values():
+                if not o.nomes or a_.nome in o.nomes: json.dump(a_.f, open(os.path.join(P, a_.nome.lower() + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); print("Guardado:", os.path.join(P, a_.nome.lower() + ".json"))
         elif o.c == "som":
             import json; from epico.som import mistura, sonoridade; from epico.voz import salvar; vj = J("volumes.json")
             if o.volumes: json.dump({**(json.load(open(vj)) if os.path.exists(vj) else {}), **{k.strip(): float(v) for k, v in (x.split("=") for x in o.volumes.split(","))}}, open(vj, "w"))

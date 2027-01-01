@@ -1,6 +1,6 @@
-in vec2 v; in vec4 vK; flat in vec4 vQ; in vec3 vW;  flat in vec3 vX; out vec4 o; uniform sampler2D tD; uniform mat4 uInv; uniform vec2 uTela; uniform vec3 uCam,uDir,uCima,uAmbC,uAmbB,uNevoa; uniform vec4 uNev; uniform vec4 uLP[16],uLC[16]; uniform int uNL;
+in vec2 v; in vec4 vK; flat in vec4 vQ; in vec3 vW;  flat in vec3 vX; out vec4 o; uniform sampler2D tD,tG; uniform mat4 uInv; uniform vec2 uTela; uniform vec3 uCam,uDir,uCima,uAmbC,uAmbB,uNevoa; uniform vec4 uNev; uniform vec4 uLP[16],uLC[16]; uniform int uNL;
 void main(){float vZ=length(vW-uCam);int k=int(vQ.x+.5);float id=vQ.y,s=vQ.z,ex=vQ.w,r=length(v);vec4 C=vec4(0.);vec3 c=vK.rgb;float a=vK.a;
- vec2 su=gl_FragCoord.xy/uTela;float z=texture(tD,su).r;vec4 h=uInv*vec4(vec3(su,z)*2.-1.,1.);float zc=length(h.xyz/h.w-uCam);if(zc<vZ)discard;
+ vec2 su=gl_FragCoord.xy/uTela;float z=texture(tD,su).r;vec4 h=uInv*vec4(vec3(su,z)*2.-1.,1.);float zc=length(h.xyz/h.w-uCam);if(zc<vZ)discard;if((k==13||(k==0&&ex>1.))&&texture(tG,su).w>9.5)a*=.22; // a aura não esconde o rosto
  if(k==0){if(r>1.)discard;float g=pow(1.-r,2.4);C=vec4(c*a*g,0.);}
  else if(k==1){ // fumaça e poeira com volume desenhado
   if(r>1.)discard;vec2 q=gira(s*6.28)*v;float n=fbm(vec3(q*1.15+s*9.,id*1.4+s*7.)),m=no(vec3(q*3.6+s*3.,id*2.5));float e=1.-r+(n-.5)*.95+(m-.5)*.28;float lim=mix(.16,.62,id);float al=smoothstep(lim,lim+.16,e)*a;if(al<.004)discard;

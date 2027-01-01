@@ -30,7 +30,18 @@ def _vidraca(o, O, U, V, w, h, perto):
     N = np.cross(U, V); g = dict(c="#9fc4d8", mat="vidro"); q = .05; fr = []
     R = o.R @ np.stack([U, V, N], 1); M = [caixa((w, q, .07), (w / 2, q / 2, 0), c=o.esq, mat="liso"), caixa((w, q, .07), (w / 2, h - q / 2, 0), c=o.esq, mat="liso"), caixa((q, h, .07), (q / 2, h / 2, 0), c=o.esq, mat="liso"), caixa((q, h, .07), (w - q / 2, h / 2, 0), c=o.esq, mat="liso")] + ([caixa((q * .8, h, .05), (w / 2, h / 2, 0), c=o.esq, mat="liso")] if w < 2 else [])
     m = junta(M).move(o.w(O), R); H = np.array([[x, y, z] for x in (0, w) for y in (0, h) for z in (-.03, .03)]) @ R.T + o.w(O); i = o.F.peca(m, "madeira", pts=H, vol=.02, est=o.e); o.painel(np.asarray(O) + np.asarray(N) * -.006, U, V, w, h, .012, g, g, g, "vidro", .5 if perto else 1.1); return i
-def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tijolo", cor_=None, pe=3.0, cor2=None, interior=True, focos=(), sem=0, tam=1.1, resist=2.0, det=1.0, terreo=True, telhado=True):
+def lugar_porta(p=(0, 0), larg=11.0, fundo=8.5, frente=0.0, estilo="tijolo", esp=.2, **_):
+    """Onde fica a porta da frente: (ponto no chão, direção para a rua, x da porta no desenho do prédio)."""
+    jw = JANELA[estilo][0]; n = max(1, int(larg // (jw + 1.15 if estilo != "vidro" else jw + .35))); x = larg / 2 - (n // 2 + .5) * larg / n
+    R = rz(math.radians(frente)); return R @ np.array([x, fundo / 2, 0.0]) + pos3(p), R @ np.array([0, 1.0, 0]), x
+def _porta(o, M, N, U, c, estilo, fr):
+    """Porta com almofadas, puxador e batente. Fica presa na parede pela física e gira na dobradiça quando alguém passa."""
+    v = estilo in ("vidro", "futuro"); mt = "metal" if v else "madeira"; R = np.stack([U, -N, [0, 0, 1.0]], 1); k = tuple(np.asarray(cor(c)) * .78)
+    L = [caixa((1.22, .07, 2.2), c=c, mat=mt), *[caixa((.44, .10, h), (x, 0, z), .02, c=k if not v else "#9fc4d8", mat=mt if not v else "liso") for x in (-.28, .28) for z, h in ((.52, .82), (-.52, .86))], *[caixa((.05, .06, .16), (.50, s_ * .07, -.06), .015, c="#d9b45a", mat="metal") for s_ in (-1, 1)]]
+    V = np.array([[x, y, z] for x in (-.61, .61) for y in (-.035, .035) for z in (-1.1, 1.1)]); i = o.malha(junta(L), M, "madeira", R=R, pts=V)
+    b = junta([caixa((.11, .30, 2.36), (x, 0, .07), .015, c=fr, mat=mt) for x in (-.70, .70)] + [caixa((1.51, .30, .12), (0, 0, 1.19), .015, c=fr, mat=mt)]); o.malha(b, np.array(M) - N * .02, "madeira", R=R, fantasma=True)
+    o.F.portas.append(dict(i=i, dob=o.w(np.array(M) - np.array(U) * .61), c=o.w(M), n=o.R @ N, u=o.R @ np.array(U, float), e=o.e)); return i
+def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tijolo", cor_=None, pe=3.0, cor2=None, interior=True, focos=(), sem=0, tam=1.1, resist=2.0, det=1.0, terreo=True, telhado=True, cam=()):
     """frente: ângulo em graus; 0 = porta virada para +Y. focos: [(ponto, raio)] onde vai quebrar miúdo. Devolve o número da construção."""
     e = F.nova(f"predio{F.nest}", resist=resist); o = Obra(F, p, math.radians(frente), focos, sem, det); g = rng("predio", sem); cp = dict(tijolo="#a5543c", reboco="#d9b36a", concreto="#a9a8a4", vidro="#8fa3b5", casa="#e6d3a8", loja="#b8604a", pedra="#8d877c", futuro="#dfe4ea", barraco="#b5643f"); cw = cor_ or cp[estilo]; c2 = cor2 or ("#e8e2d4" if estilo in ("tijolo", "loja", "casa") else "#6c7078"); o.esq = "#e9e6de" if estilo in ("tijolo", "casa", "loja") else "#2c3038"; mt = dict(tijolo="tijolo", loja="tijolo", reboco="reboco", concreto="concreto", vidro="concreto", casa="reboco", pedra="rocha", futuro="liso", barraco="tijolo")[estilo]; tp = "tijolo" if mt in ("tijolo", "reboco") else "concreto"
     ext = dict(c=cw, mat=mt, aux=float(g.uniform(.0, .25))); it = [dict(c=c, mat="reboco", aux=.0) for c in ("#e7dfcf", "#cfdcd6", "#e6cdb4", "#d4d3e0")]; mi = dict(c="#9a5a44" if tp == "tijolo" else "#9b968d", mat="miolo"); ladr = dict(c="#9b968d", mat="miolo"); pisos = [dict(c="#8a5c3a", mat="madeira"), dict(c="#d9d4c8", mat="azulejo", aux=.8), dict(c="#8f7b66", mat="madeira", aux=.7)]; teto = dict(c="#e9e6de", mat="liso"); esp = .2; jw, jh, jp = JANELA[estilo]; X, Y = larg, fundo; fl = dict(c="#a8a49b", mat="concreto")
@@ -49,7 +60,7 @@ def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tij
             N = np.cross(U, (0, 0, 1.0)); o.painel(O, U, (0, 0, 1), L, h, esp, ext, ip, mi, tp, tam, [b[:4] for b in B], fixa=k == 0)
             for a0, b0, a1, b1, tipo in B:
                 q = np.array(O, float) + np.array(U) * a0 + np.array([0, 0, b0]) + N * esp * .55
-                if tipo == "porta": o.bloco((1.22, .07, 2.2) if abs(U[0]) else (.07, 1.22, 2.2), np.array(O) + np.array(U) * (a0 + a1) / 2 + [0, 0, 1.11] + N * esp * .5, "madeira", c=c2 if estilo != "vidro" else "#3a4350", mat="madeira" if estilo != "vidro" else "metal"); continue
+                if tipo == "porta": _porta(o, np.array(O) + np.array(U) * (a0 + a1) / 2 + [0, 0, 1.11] + N * esp * .5, N, U, c2 if estilo != "vidro" else "#3a4350", estilo, c2 if estilo != "vidro" else "#2a3038"); xp = (np.array(O) + np.array(U) * (a0 + a1) / 2)[0]; continue
                 _vidraca(o, q, np.array(U, float), np.array([0, 0, 1.0]), a1 - a0, b1 - b0, perto(q))
                 if estilo in ("tijolo", "loja", "casa", "reboco") and not (k == 0 and lojas and f == 0): m_ = np.array(O) + np.array(U) * (a0 + a1) / 2 + N * (esp + .05); o.bloco((a1 - a0 + .24, .16, .09) if abs(U[0]) else (.16, a1 - a0 + .24, .09), m_ + [0, 0, b0 - .045], "concreto", c=c2, mat="concreto"); (o.bloco((a1 - a0 + .24, .12, .16) if abs(U[0]) else (.12, a1 - a0 + .24, .16), m_ + [0, 0, b1 + .08], "concreto", c=c2, mat="concreto") if estilo != "reboco" else None)
         # colunas nos cantos de dentro
@@ -58,16 +69,22 @@ def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tij
             for j in range(ny):
                 if 0 < i < nx - 1 and 0 < j < ny - 1 and not interior: continue
                 x, y = mix(-X / 2 + esp + .15, X / 2 - esp - .15, i / (nx - 1)), mix(-Y / 2 + esp + .15, Y / 2 - esp - .15, j / (ny - 1)); q = g.uniform(.25, .75) * h
-                if abs(x) < .8 and y > Y / 2 - 1 and k == 0: continue
+                if k == 0 and terreo and abs(x - xp) < 1.1 and y > Y / 2 - 1: continue
                 for a, b in ((0, q), (q, h)): o.bloco((.3, .3, b - a), (x, y, zi + (a + b) / 2), "concreto", fixa=k == 0 and a == 0, c="#b5b1a8", mat="concreto")
         # laje de cima
         topo = k == andares - 1; ps = pisos[(k + 1 + sem) % 3] if not topo else dict(c="#8f8c86", mat="concreto"); xv = X / 2 - 1.5
         o.painel((-X / 2, -Y / 2, z1 - .22), (1, 0, 0), (0, 1, 0), X, Y, .22, ps, teto, ladr, "concreto", tam * 1.12)
         if interior:
-            # divisórias
-            dv = dict(c=ip["c"], mat="reboco"); ym = Y * .08; o.painel((-X / 2 + esp, ym, zi), (1, 0, 0), (0, 0, 1), X - 2 * esp, h, .12, dv, it[(k + sem + 1) % 4], mi, "tijolo", tam, [(X * .22, 0, X * .22 + .95, 2.1), (X * .70, 0, X * .70 + .95, 2.1)], fixa=k == 0)
-            if X > 8: xm = X * (.06 if k % 2 else -.10); o.painel((xm, -Y / 2 + esp, zi), (0, 1, 0), (0, 0, 1), ym + Y / 2 - esp - .12, h, .12, dv, dv, mi, "tijolo", tam, [(.9, 0, 1.8, 2.1)], fixa=k == 0)
-            moveis(F, o, (-X / 2 + .4, ym + .1, X / 2 - .4, Y / 2 - .4), zi + .01, g, k); moveis(F, o, (-X / 2 + .4, -Y / 2 + .4, X / 2 - .4, ym - .3), zi + .01, g, k + 1)
+            # divisórias: onde alguém cruza andando, ali existe um vão
+            seg = [(a_, b_) for a_, b_ in cam if abs(a_[2] - zi) < 1.2]; anda_ = np.array([q_[:2] for a_, b_ in seg for q_ in (a_, b_)]).reshape(-1, 2)
+            def vaos(L_, pad, ex, lim_):
+                V_ = []
+                for a_, b_ in seg:
+                    if (a_[ex] - lim_) * (b_[ex] - lim_) <= 0 and a_[ex] != b_[ex]: m_ = lim(float((a_ + b_)[1 - ex]) / 2 - L_[0] - .5, .1, L_[1] - 1.1); V_ += [m_] if not any(abs(m_ - z_) < 1.1 for z_ in V_) else []
+                return [(z_, 0, z_ + 1.0, 2.1) for z_ in sorted(V_ + [z_ for z_ in pad if not any(abs(z_ - y_) < 1.2 for y_ in V_)])]
+            dv = dict(c=ip["c"], mat="reboco"); ym = Y * .08; o.painel((-X / 2 + esp, ym, zi), (1, 0, 0), (0, 0, 1), X - 2 * esp, h, .12, dv, it[(k + sem + 1) % 4], mi, "tijolo", tam, vaos((-X / 2 + esp, X - 2 * esp), (X * .22, X * .70), 1, ym), fixa=k == 0)
+            if X > 8: xm = X * (.06 if k % 2 else -.10); o.painel((xm, -Y / 2 + esp, zi), (0, 1, 0), (0, 0, 1), ym + Y / 2 - esp - .12, h, .12, dv, dv, mi, "tijolo", tam, vaos((-Y / 2 + esp, ym + Y / 2 - esp - .12), (.9,), 0, xm), fixa=k == 0)
+            moveis(F, o, (-X / 2 + .4, ym + .1, X / 2 - .4, Y / 2 - .4), zi + .01, g, k, anda_); moveis(F, o, (-X / 2 + .4, -Y / 2 + .4, X / 2 - .4, ym - .3), zi + .01, g, k + 1, anda_)
         if estilo in ("tijolo", "loja", "reboco", "vidro") and (k == 0 or topo):
             for s_, L, ax in ((1, X, 0), (-1, X, 0), (1, Y, 1), (-1, Y, 1)):
                 m = max(2, int(L / 2.2))
@@ -87,20 +104,22 @@ def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tij
                     if c is not None: d = b - a; c = corta2(c, a, np.array([d[1], -d[0]]))
                 if c is not None and abs(area2(c)) > .01: c = c if area2(c) > 0 else c[::-1]; Hh, eq, vo = _prisma_hull(c, esp, Ow, R); F.peca(prisma(c, esp, ext, ext, mi, Ow, R), tp, pts=Hh, planos=eq, vol=vo, est=e)
     return e
-def moveis(F, o, ret, z, g, k):
+def moveis(F, o, ret, z, g, k, cam=()):
     """Mobília de um cômodo: cada móvel é um objeto solto."""
     x0, y0, x1, y1 = ret; W, D = x1 - x0, y1 - y0; e0 = o.e; prof = D > 2.2
     def mv(ms, p, a=0.0, tipo="movel"):
+        V = np.concatenate([m.v for m in ms]) @ rz(a).T + np.asarray(p, float); lo, hi = V[:, :2].min(0) - .34, V[:, :2].max(0) + .34
+        if len(cam) and np.any(np.all((cam > lo) & (cam < hi), 1)): return False   # alguém vai passar por aqui
         o.e = F.nova("movel", solta=True); R = rz(a)
         for m in ms: o.malha(m, p, tipo, R=R)
-        o.e = e0
+        o.e = e0; return True
     cs = ["#b5533c", "#3d6a8a", "#5a7a4a", "#8a5a8f", "#c9963f"]; c = cs[int(g.integers(5))]; x = x0 + .3
     while x < x1 - 1.6:
         q = int(g.integers(6)); yb = y0 + .45 if g.random() < .5 else y1 - .45; a = 0.0 if yb < (y0 + y1) / 2 else PI
         if q == 0 and prof: mv([caixa((1.9, .85, .42), (0, 0, .22), .07, c=c, mat="tecido"), caixa((1.9, .25, .5), (0, -.34, .62), .07, c=c, mat="tecido")], (x + 1.0, yb, z), a); x += 2.3
-        elif q == 1: mv([caixa((1.3, .65, .05), (0, 0, .73), c="#8a5c3a", mat="madeira"), *[caixa((.06, .06, .7), (sx * .58, sy * .26, .35), c="#5a3a24", mat="madeira") for sx in (-1, 1) for sy in (-1, 1)]], (x + .75, yb + (.25 if a == 0 else -.25), z), a); mv([caixa((.52, .05, .33), (0, 0, .2), .01, c="#1d2026", mat="liso")], (x + .75, yb + (.2 if a == 0 else -.2), z + .77), a); mv([caixa((.45, .45, .06), (0, 0, .46), .02, c=c, mat="tecido"), caixa((.45, .06, .5), (0, -.2, .75), .02, c=c, mat="tecido"), cilindro(.03, .44, seg=6, c="#333", mat="metal")], (x + .75, yb + (1.0 if a == 0 else -1.0), z), a + PI); x += 1.7
+        elif q == 1: pode = mv([caixa((1.3, .65, .05), (0, 0, .73), c="#8a5c3a", mat="madeira"), *[caixa((.06, .06, .7), (sx * .58, sy * .26, .35), c="#5a3a24", mat="madeira") for sx in (-1, 1) for sy in (-1, 1)]], (x + .75, yb + (.25 if a == 0 else -.25), z), a); pode and mv([caixa((.52, .05, .33), (0, 0, .2), .01, c="#1d2026", mat="liso")], (x + .75, yb + (.2 if a == 0 else -.2), z + .77), a); mv([caixa((.45, .45, .06), (0, 0, .46), .02, c=c, mat="tecido"), caixa((.45, .06, .5), (0, -.2, .75), .02, c=c, mat="tecido"), cilindro(.03, .44, seg=6, c="#333", mat="metal")], (x + .75, yb + (1.0 if a == 0 else -1.0), z), a + PI); x += 1.7
         elif q == 2: mv([caixa((1.0, .36, 1.9), (0, 0, .95), c="#7a5236", mat="madeira"), *[caixa((.9, .1, .26), (0, .15, .4 + i * .45), c=cs[(i + k) % 5], mat="liso") for i in range(4)]], (x + .55, yb - (.2 if a == 0 else -.2), z), a); x += 1.4
-        elif q == 3: mv([cilindro(.22, .4, r2=.28, c="#b0603c", mat="terra")], (x + .4, yb, z)); mv([esfera((.42, .42, .55), (0, 0, .95), 2, c="#3f8a45", mat="folha"), cilindro(.03, .5, (0, 0, .35), 6, c="#5a4028", mat="madeira")], (x + .4, yb, z + .03), tipo="planta"); x += 1.0
+        elif q == 3: pode = mv([cilindro(.22, .4, r2=.28, c="#b0603c", mat="terra")], (x + .4, yb, z)); pode and mv([esfera((.42, .42, .55), (0, 0, .95), 2, c="#3f8a45", mat="folha"), cilindro(.03, .5, (0, 0, .35), 6, c="#5a4028", mat="madeira")], (x + .4, yb, z + .03), tipo="planta"); x += 1.0
         elif q == 4 and prof: mv([caixa((1.5, 2.0, .35), (0, 0, .2), .05, c="#6a4a34", mat="madeira"), caixa((1.46, 1.95, .22), (0, 0, .48), .08, c="#e8e6f0", mat="tecido"), caixa((1.3, .4, .14), (0, -.7, .66), .06, c=c, mat="tecido")], (x + .9, yb + (.7 if a == 0 else -.7), z), a); x += 2.0
         else: mv([caixa((.55, .5, .95), (0, 0, .48), .03, c="#dfe3e6", mat="liso")], (x + .4, yb, z), a); x += .9
         x += float(g.uniform(.2, .9))

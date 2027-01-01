@@ -3,6 +3,7 @@ from numba import njit
 from .pose import *
 from .corpo import Personagem, O, NO, OS, MAT
 from . import rosto as RO
+from . import hitbox as HB
 G = 9.8
 def cruz(a, b):
     return np.array([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]) if np.ndim(a) == 1 and np.ndim(b) == 1 else np.cross(a, b)
@@ -34,10 +35,7 @@ def resolve(md, X, pos, g, esc, olha=None, peso=1.0, mira=None, cabelo=None):
     for l, s in (("e", -1), ("d", 1)):
         U = l.upper(); i, j, m = O["braco" + U], O["antebraco" + U], O["mao" + U]; o = x("o" + l); A = pt + Rt @ (B0[i] - B0[O["peito"]] + np.array([0, .05 * o[1], .045 * o[0]])); v = x("m" + l); T = A + B @ (v * La)
         if mira and "mao" + U in mira: w = mira["mao" + U]; T = mix(T, np.asarray(w[0]) / esc, w[1])
-        d = norm(T - A); b = B @ np.array([s * .35, -.45, -1.0]); b = norm(b - d * (b @ d)); pol = eixo(d, s * R_(float(x("c" + l)[0])) * (-1)) @ b if abs(x("c" + l)[0]) > .1 else b
-        # sentido: + leva o cotovelo para fora
-        fora = B @ np.array([s, 0, .0]); 
-        if abs(x("c" + l)[0]) > 5 and (pol @ fora) < (b @ fora) - .02: pol = eixo(d, s * R_(float(x("c" + l)[0]))) @ b
+        d = norm(T - A); b = B @ np.array([s * .35, -.45, -1.0]); b = norm(b - d * (b @ d)); fora = B @ np.array([s, 0, .0]); pol = eixo(d, R_(abs(float(x("c" + l)[0]))) * lim(float(cruz(d, b) @ fora) / .25, -1, 1)) @ b if abs(x("c" + l)[0]) > .1 else b   # + leva o cotovelo para fora, sem pulo quando o braço sobe
         M, F, pol = _ik(A, T, md.bra, md.ante, pol); R[i] = _dobra(norm(M - A), pol, s); p[i] = A; f = x("h" + l); df = norm(F - M); Rb = _dobra(df, pol if np.linalg.norm(cruz(df, pol)) > .05 else R[i][:, 1] * -1, s); tw = R_(f[2]) * s; R[j] = Rb @ rx(tw * .5); p[j] = M; R[m] = Rb @ rx(tw) @ rz(s * R_(f[1])) @ ry(s * R_(f[0])); p[m] = F; cu = x("d" + l)
         for d_ in range(5):
             a0, a1 = O[f"dedo{d_}0{U}"], O[f"dedo{d_}1{U}"]; k = cu[2] if d_ == 0 else cu[0] if d_ == 1 else cu[1]; p[a0] = F + R[m] @ (B0[a0] - B0[m])
@@ -48,7 +46,9 @@ def resolve(md, X, pos, g, esc, olha=None, peso=1.0, mira=None, cabelo=None):
         def perna(d): z = -d; y = norm(pol - z * (pol @ z)); return np.stack([cruz(y, z), y, z], 1)
         R[i] = perna(norm(M - A)); p[i] = A; R[j] = perna(norm(F - M)); p[j] = M; R[m] = Rf; p[m] = F; R[q] = Rf @ rx(R_(max(0, a[0]) * .85 * (1 - ar) + a[2])); p[q] = F + Rf @ (B0[q] - B0[m])
     return R, p
+def _soma_q(dz): X = np.zeros_like(POSES["guarda"]); X[S["q"]] = (0, 0, dz); return X
 class Ator:
+    _mirando = []
     def __init__(s, cena, ficha, pos=(0, 0, 0), olha=None, base="parado"):
         s.c = cena; s.f = ficha; s.n = ficha.get("nome", f"ator{len(cena.atores)}"); s.nome = s.n; s.P = Personagem(ficha, 10 + len(cena.atores) * 80); s.md = s.P.md; s.esc = s.md.esc; s.h = s.md.alt; p = pos3(pos); s.cam_ = [(-9.0, -9.0, p, p, "lin", 0.0)]; s.gir = [(-9.0, -9.0, 0.0, 0.0)]; s.acoes = []; s.bases = [(-9.0, base, .25)]; s.exps = [(-9.0, "neutro", .1)]; s.olhos = [(-9.0, None, .2)]; s.miras = []; s.falas = []; s.marcas = []; s.vis = [(-9.0, True)]; s.alfa = []; s.itens = []; s.corr = []; s.s = (len(cena.atores) + 1) * 3.7; s.aura_ = []; s.rt = {}; s.adic = []; s.sumico = []; s.brilhos = []; s.OS_cab = O['cabeca']
         if olha is not None: s.gir = [(-9.0, -9.0, *(2 * [rumo(pos3(olha if not isinstance(olha, Ator) else olha.pos(0)) - p)]))]
@@ -103,10 +103,16 @@ class Ator:
     def esqueleto(s, t, simples=False):
         k = (round(t, 5), simples)
         if k in s.rt: return s.rt[k]
+        if s in Ator._mirando: return s.esqueleto(t, True) if not simples else resolve(s.md, s.pose(t), s.pos(t), s.giro(t), s.esc, None, 0, {}, None)   # um mira no outro ao mesmo tempo
         m = {}
-        for osso, t0, t1, f, a, b in s.miras:
-            if t0 - a < t < t1 + b and not simples: m[osso] = (f(t), suave(t0 - a, t0, t) * (1 - suave(t1, t1 + b, t)))
+        if not simples:
+            Ator._mirando.append(s)
+            try:
+                for osso, t0, t1, f, a, b in s.miras:
+                    if t0 - a < t < t1 + b: m[osso] = (f(t), suave(t0 - a, t0, t) * (1 - suave(t1, t1 + b, t)))
+            finally: Ator._mirando.pop()
         ol, w = (None, 0) if simples else s._olha(t); r = resolve(s.md, s.pose(t), s.pos(t), s.giro(t), s.esc, ol, w, m, None if simples else s._lag(t))
+        if Ator._mirando and not simples: return r   # meia conta: não guarda, para dar igual em qualquer ordem
         if len(s.rt) > 400: s.rt.clear()
         s.rt[k] = r; return r
     def osso(s, n, t, simples=False, d=(0, 0, 0)):
@@ -114,7 +120,25 @@ class Ator:
         R, p = s.esqueleto(t, simples); i = O[n]; return (p[i] + R[i] @ np.asarray(d, float)) * s.esc
     def cabeca(s, t): return s.osso("cabeca", t, d=(0, 0, .11 * s.md.cb))
     def peito(s, t): return s.osso("peito", t, d=(0, 0, .10))
-    def alvo(s, parte, t): return dict(cabeca=s.cabeca, queixo=lambda t: s.osso("cabeca", t, d=(0, .06, .0)), peito=s.peito, barriga=lambda t: s.osso("barriga", t, d=(0, .02, .05)), pes=lambda t: s.pos(t), pernas=lambda t: s.osso("canelaE", t), maoD=lambda t: s.osso("maoD", t, d=(.06, 0, 0)), maoE=lambda t: s.osso("maoE", t, d=(-.06, 0, 0)))[parte](t)
+    # ---- hitbox: uma caixa por parte do corpo
+    @property
+    def hb(s):
+        if getattr(s, "_hb", None) is None: s._hb = HB.Hitbox(s.P)
+        return s._hb
+    def hitbox(s, t):
+        """[(parte, centro, giro, meia-medida)] de cabeca, pescoco, peito, barriga, quadril, braco, antebraco, mao, coxa, canela e pe (D e E)."""
+        R, p = s.esqueleto(t); return s.hb.caixas(R, p, s.esc)
+    def alvo(s, parte, t, de=None):
+        """Centro de uma parte do corpo. Sem dizer o lado (coxa, braco...), usa o mais perto de de."""
+        if parte == "pes" and de is None: return s.pos(t)
+        q = HB.SINONIMOS.get(parte, parte); R, p = s.esqueleto(t); L = [q] if q in HB.PARTES else [q + "D", q + "E"]; X = [(p[o] + R[o] @ c) * s.esc for n in L for o, c, _ in [s.hb.cx[n]]]; x = X[0] if len(X) == 1 or de is None else min(X, key=lambda v: dist(v, de)); return x + (R[O["cabeca"]] @ np.array([0, .03, -.05]) * s.esc if parte == "queixo" else 0)
+    def atingido(s, a, b, t, raio=.0):
+        """Bala, feixe ou lâmina de a até b: (parte, ponto) da primeira caixa no caminho, ou None."""
+        L = [(u, n) for n, C, R, h in s.hitbox(t) for u in [HB.reta_caixa(a, b, C, R, h, raio)] if u is not None]; u, n = min(L) if L else (0, None); return (n, mix(np.asarray(a, float), np.asarray(b, float), u)) if n else None
+    def _encosta(s, arma, alvo, parte, dr, t):
+        """Onde pôr o punho (ou pé) para a pele dele tocar a pele do outro: (centro da parte atingida, recuo total)."""
+        C = alvo.alvo(parte, t, s.pos(t) + [0, 0, 1.0 * s.esc]); R, p = alvo.esqueleto(t, True); q = HB.SINONIMOS.get(parte, parte); n = q if q in HB.PARTES else min((q + l for l in "DE"), key=lambda n: dist(alvo.alvo(n, t), C)); V = alvo.hb.pele(n, R, p, alvo.esc); o_, c_, _ = alvo.hb.cx[n]; d = V - ((p[o_] + R[o_] @ c_) * alvo.esc + (C - alvo.alvo(n, t))); al = d @ dr; la = np.linalg.norm(d - al[:, None] * dr, axis=1); k = la < .055 * alvo.esc; sup = -al[k].min() if k.any() else .1 * alvo.esc
+        R, p = s.esqueleto(t, True); an = arma if arma in HB.PARTES else arma.replace("joelho", "canela") if arma.startswith("joelho") else "maoD"; V = s.hb.pele(an, R, p, s.esc) - p[O[an]] * s.esc; fr = float(np.percentile(V @ dr, 97)); return C, sup, fr
     def _lag(s, t):
         if not s.corr or "cab" not in s.sim: return None
         x = s._sim("cab", t); return eixo((1, 0, 0), x[0]) @ eixo((0, 1, 0), x[1])
@@ -122,6 +146,7 @@ class Ator:
     def _mov(s, t0, t1, b, curva="suave", arco=0.0): a = s.pos(t0); s.cam_ = [k for k in s.cam_ if k[0] < t0]; s.cam_.append((t0, t1, a, pos3(b) if len(b) == 3 else np.array([b[0], b[1], a[2]]), curva, arco)); s.rt.clear(); return s
     def acao(s, t, dur, f, entra=.12, sai=.18, partes=None): s.acoes.append((t, t + dur, f, entra, sai, partes)); s.acoes.sort(key=lambda a: a[0]); s.rt.clear(); return s
     def base(s, nome, t=-5.0, troca=.28): s.bases.append((t, nome, troca)); s.bases.sort(key=lambda b: b[0]); s.rt.clear(); return s
+    def _nome_base(s, t): r = "parado"; [r := n for a, n, _ in s.bases if a <= t + .05]; return r
     def posa(s, nome, t, dur=1.0, entra=.22, sai=.28, partes=None, **k): X = pose(nome, **k); s.acao(t, dur, lambda u: X + _vida(u, s.s), entra, sai, partes); return s
     def gesto(s, nome, t, dur=.9, entra=.16, sai=.22):
         """Só braços e tronco: serve andando ou falando. Nomes: aponta, explica, ergue_mao, da_ombros, maos_cabeca, comemora, bracos_cruzados, pensa, acena, nega, concorda."""
@@ -156,13 +181,15 @@ class Ator:
         s.acao(t, dur, X, .15, .3)
         for i in range(max(1, int(dur / .12))): u = t + i * .12; v = f(u + .05) - f(u); (s.vira(rumo(v), u, .12) if math.hypot(v[0], v[1]) > .05 else None)
         s.base(chega, t + dur * .6, .5); s.marcas.append((t, "voo", s.esc)); s.aura_.append((t, t + dur, "rastro")); return t + dur
-    def arremessado(s, v, t, grav=.45, gira=0.0, chao=0.0, ate=None, cai="deitado", desliza=1.0, pose_ar="arremesso", eixo_giro="frente"):
-        """Voa com velocidade v (m/s) depois de um golpe. ate = tempo máximo de voo (bate em algo). Devolve o instante em que para."""
+    def arremessado(s, v, t, grav=.45, gira=0.0, chao=0.0, ate=None, cai="deitado", desliza=1.0, pose_ar="arremesso", eixo_giro="frente", depois="cai"):
+        """Voa com velocidade v (m/s) depois de um golpe. ate = tempo máximo de voo (bate em algo); depois: "cai" no chão ou "flutua". Devolve o instante em que para."""
         v = pos3(v); a = s.pos(t); g = G * grav; cai_ = (v[2] + math.sqrt(max(0, v[2] ** 2 + 2 * g * max(0.0, a[2] - chao)))) / g if g > 0 else 9.0; no_chao = ate is None or cai_ <= ate; T = cai_ if no_chao else ate; f = lambda u: a + v * (u - t) + np.array([0, 0, -.5 * g * (u - t) ** 2]); s.cam_ = [k for k in s.cam_ if k[0] < t]; s.cam_.append((t, t + T, a, f(t + T), f, 0)); s.vira(rumo(-v) if abs(v[0]) + abs(v[1]) > .1 else s.giro(t), t, .08)
         def X(u):
             q = u - t; Y = POSES[pose_ar].copy(); el = math.degrees(math.atan2(v[2] - g * q, math.hypot(v[0], v[1]) + .01)); Y[S["corpo"]] = (-30 * suave(0, .2, q) - 360 * gira * q * 1.0 if eixo_giro == "frente" else -40, 0, 360 * gira * q if eixo_giro != "frente" else 0); tr = .05; Y[S["me"]] += (0, .0, tr * math.sin(q * 23)); Y[S["md"]] += (0, 0, tr * math.sin(q * 27)); Y[S["fd"]] += (0, 0, tr * math.sin(q * 19)); return Y
         s.acao(t, T, X, .045, .05); e = t + T
-        if not no_chao: s.base("flutuar", e, .2); return e
+        if not no_chao and (depois != "cai" or g <= 0): s.base("flutuar", e, .2); return e
+        if not no_chao:   # bateu em algo: escorrega e desaba
+            b = f(e); q = max(0.0, b[2] - chao); T2 = max(.12, math.sqrt(2 * q / G)); b = b + [v[0] * .05, v[1] * .05, 0]; b[2] = chao; s._mov(e, e + T2, b, "puxa"); s.acao(e, T2, lambda u: pose(pose_ar, q=(0, 0, 0)), .03, .10); s.base(cai, e + T2 - .03, .10); s.marcas.append((e + T2, "tombo", s.esc * 1.3)); return e + T2 + .15
         h = math.hypot(v[0], v[1]); s.marcas.append((e, "tombo", s.esc * (1 + h * .08)))
         if cai: d = h * .11 * desliza; b = f(e) + (norm([v[0], v[1], 0]) * d); b[2] = chao; s._mov(e, e + .28 + d * .16, b, "sai"); s.base(cai, e - .02, .07); s.acao(e + .03, .12, lambda u: POSES["deitado"] + 0 if cai != "deitado" else pose("deitado", q=(0, 0, -.97 + .10 * math.sin(lim((u - e - .03) / .2) * PI)), fe=(-.1, .2, .2), fd=(.1, .3, .3)), .05, .12); return e + .28 + d * .16
         return e
@@ -174,19 +201,57 @@ class Ator:
         PA = (alvo.alvo(parte, t) if isinstance(alvo, Ator) else pos3(alvo)); bp = alvo.pos(t) if isinstance(alvo, Ator) else PA; me = s.pos(t0 - .02); v = bp - me; v[2] = 0; dr = norm(v) if np.linalg.norm(v) > .05 else s.frente(t0); D = (dist_ or d["dist"]) * s.esc + (.10 * alvo.esc if isinstance(alvo, Ator) else 0)
         if avanca: para = bp - dr * D; para[2] = (bp[2] if ar or bp[2] > .3 else me[2]); far = dist(me, para); td = lim(far / 16, .10, .38) if far > .3 else .12; s._mov(t - td - .01, t - .01, para, "entra" if far > 1 else "suave"); (s.acao(t - td - .12, td + .02, lambda u: pose("ninja_") if 0 else ciclo(.15 + (u - t) * 2.2, "ninja"), .08, .05) if far > 2.2 and not ar else None); s.marcas.append((t - td, "arranque", far)) if far > 2.2 else None
         s.vira(rumo(dr), t0 - .05, .1); f = lambda u: (espelha if esq else (lambda x: x))(toca(ks, (u - t0) / kt)); s.acao(t0, ks[-1][0] * kt, f, .05, .16)
-        if arma.startswith(("mao", "pe")): off = (.08 if arma[:3] == "mao" else .07) * s.esc; P = lambda u: (alvo.alvo(parte, min(u, t + .02)) if isinstance(alvo, Ator) else PA) - dr * (off + (.13 * alvo.esc if isinstance(alvo, Ator) else 0)); s.miras.append((arma, t - .005, t + .03, P, .05 * kt, .09 * kt))
-        s.rt.clear(); s.marcas.append((t0 + d["bate"] * kt * .55, "vento", forca)); s.c.golpes.append(dict(t=t, de=s, em=alvo if isinstance(alvo, Ator) else None, p=PA - dr * .1, dir=dr, forca=forca, nome=nome, fx=fx))
+        memo = {}
+        def P(u):
+            if not isinstance(alvo, Ator): return PA - dr * .08 * s.esc
+            if "x" not in memo or memo["v"] != (len(s.acoes), len(alvo.acoes)): memo["x"] = s._encosta(arma, alvo, parte, dr, t); memo["v"] = (len(s.acoes), len(alvo.acoes))
+            C, sup, fr = memo["x"]; return alvo.alvo(parte, min(u, t + .02), s.pos(t) + [0, 0, s.esc]) - dr * (sup + fr - .012 + memo.get("ex", 0.0))
+        if arma.startswith(("mao", "pe")): s.miras.append((arma, t - .005, t + .03, P, .05 * kt, .09 * kt))
+        if avanca and isinstance(alvo, Ator) and arma != "lamina": s._alcanca(arma, alvo, parte, dr, t, P, memo, {"direto": .93, "jab": .95, "chute_frontal": .95, "chute_alto": .96}.get(nome, 0))
+        s.rt.clear(); s.marcas.append((t0 + d["bate"] * kt * .55, "vento", forca)); s.c.golpes.append(dict(t=t, de=s, em=alvo if isinstance(alvo, Ator) else None, p=PA - dr * .1, dir=dr, forca=forca, nome=nome, fx=fx, parte=parte, arma=arma))
         if isinstance(alvo, Ator) and reage: alvo.apanha(dr, t, forca, parte, "voa" if reage == "auto" and forca >= 7 else "recua" if reage == "auto" else reage, nome=nome, **k)
         return t0 + ks[-1][0] * kt
+    def _fundo(s, arma, alvo, parte, dr, t):
+        """Quanto a arma já entrou na pele do outro na linha do golpe (metros; negativo = ainda falta)."""
+        C, _, _ = s._encosta(arma, alvo, parte, dr, t); R, p = s.esqueleto(t); V = s.hb.pele(arma.replace("joelho", "canela"), R, p, s.esc) - C; R, p = alvo.esqueleto(t); q = HB.SINONIMOS.get(parte, parte); n = q if q in HB.PARTES else min((q + l for l in "DE"), key=lambda n: dist(alvo.alvo(n, t), C)); T = alvo.hb.pele(n, R, p, alvo.esc) - C; la = lambda X, c: np.linalg.norm((X - c) - ((X - c) @ dr)[:, None] * dr, axis=1)
+        k = la(V, np.zeros(3)) < .07 * alvo.esc; V = V[k] if k.any() else V; f = V[np.argmax(V @ dr)]; k = la(T, f) < .06 * alvo.esc; T = T[k] if k.any() else T; return float(f @ dr - (T @ dr).min())
+    def _alcanca(s, arma, alvo, parte, dr, t, P, memo, estica=0):
+        """Ajusta onde o lutador para (e se precisa saltar) até o golpe encostar de verdade, seja o alvo criança ou gigante."""
+        i = next((k for k in range(len(s.cam_) - 1, -1, -1) if abs(s.cam_[k][1] - (t - .01)) < 1e-6), None); sobe = 0.0; jo = arma.startswith("joelho"); est = [0.0]; s.adic.append(lambda u: (_soma_q(est[0] * suave(t - .14, t - .02, u) * (1 - suave(t + .06, t + .26, u))) if est[0] and t - .15 < u < t + .27 else None))   # estica as pernas e fica na ponta dos pés
+        if i is None: return
+        for volta in range(10):
+            s.rt.clear(); alvo.rt.clear(); fu = s._fundo(arma, alvo, parte, dr, t) - .018
+            if jo: y = s.osso(arma.replace("joelho", "canela"), t); e = -dr * fu + [0, 0, lim(alvo.alvo(parte, t, y)[2] - y[2] - .02, 0, .9)]
+            else:
+                e = P(t) - s.osso(arma, t)
+                if np.linalg.norm(e) < .012: memo["ex"] = lim(memo.get("ex", 0.0) + fu * .9, -.32, .30); s.rt.clear(); e = P(t) - s.osso(arma, t)   # o braço alcança: afina; senão, primeiro chega perto
+            x = 0.0
+            if estica and volta < 7 and not (jo or sobe):   # soco reto e chute batem com o membro esticado: se chegou perto demais, o corpo fica mais atrás
+                R, p = s.esqueleto(t); o = O[("braco" if arma[:3] == "mao" else "coxa") + arma[-1]]; L = ((s.md.bra + s.md.ante) if arma[:3] == "mao" else (s.md.coxa + s.md.canela)) * estica; d = P(t) / s.esc - p[o]; h = d @ dr; la = d @ d - h * h
+                if d @ d < L * L and L * L > la: x = (math.sqrt(L * L - la) - h) * s.esc
+            if np.linalg.norm(e) < .006 and abs(fu) < .008 and x < .02: break
+            e = e - dr * x * .9
+            v = np.array([dr[0], dr[1], 0]) * float(e @ dr); z = max(0.0, e[2]) if e[2] > .012 or sobe else 0.0; q = min(z / s.esc, max(0.0, .035 - s.pose(t)[S["q"]][2])); est[0] += q; z = max(0.0, z - q * s.esc); z = z if z > .03 or sobe else 0.0; sobe += z; k = list(s.cam_[i]); k[3] = np.asarray(k[3], float) + v + [0, 0, z]; s.cam_[i] = tuple(k)
+        s.rt.clear()
+        if sobe > .02: q = np.asarray(s.cam_[i][3], float).copy(); q[2] -= sobe; s._mov(t + .10, t + .10 + max(.2, math.sqrt(2 * sobe / G)), q, "entra")
+    def contato(s, g):
+        """Ponto exato do toque de um golpe (pele com pele)."""
+        al = g["em"]
+        if al is None: return g["p"]
+        C, sup, _ = s._encosta(g["arma"], al, g["parte"], g["dir"], g["t"]); return C - g["dir"] * sup
     def apanha(s, dr, t, forca=5.0, parte="cabeca", jeito="recua", sobe=None, nome="", rosto="dor", **k):
         """Reação: recua, dobra, cabeca, bloqueia, voa."""
         dr = norm([dr[0], dr[1], 0]); loc = rz(-s.giro(t)).dot(dr); fx, fy = loc[0], loc[1]; f = lim(forca / 6, .25, 1.3)
         if jeito != "bloqueia" and rosto: s.rosto(rosto, t, .03); s.rosto("raiva", t + .55 + .1 * forca, .2)
         if jeito == "voa": sob = (forca * .26 if sobe is None else sobe); v = dr * forca * 1.9 + np.array([0, 0, sob + (4.5 if nome == "uppercut" else 0)]); return s.arremessado(v, t + .015, **{**dict(gira=.0 if forca < 9 else .35), **k})
-        cabe = parte in ("cabeca", "queixo"); up = nome == "uppercut"
+        q_ = HB.SINONIMOS.get(parte, parte); cabe = q_ in ("cabeca", "pescoco"); up = nome == "uppercut"; base_ = q_.rstrip("DE"); perna, braco = base_ in ("coxa", "canela", "pe"), base_ in ("braco", "antebraco", "mao"); al_ = s.alvo(parte, t, s.pos(t) - dr + [0, 0, s.esc]) if perna or braco else None; la = ("D" if (rz(-s.giro(t)) @ (al_ - s.pos(t)))[0] > 0 else "E") if al_ is not None else "D"
+        if perna and forca >= 6: return s.arremessado(dr * (1.2 + .25 * forca) + np.array([0, 0, 1.6]), t + .015, **{**dict(gira=0), **k})   # rasteira: perde o chão
         def X(u):
             q = u - t; a = math.exp(-q * 5.5) * min(1, q / .03); b = suave(0, .05, q) * (1 - suave(.18, .5, q)); Y = pose("guarda", q=(fx * .10 * b, fy * .16 * b, -.14)); 
             if jeito == "bloqueia": Y = pose("guarda", q=(0, -.10 * b, -.2), me=(.14, .40, .34), md=(-.14, .40, .34), ce=50, cd=50, t=(10 - 12 * a, 0, 0), c=(14, 0, 24)); return Y
+            if perna: Y[S["f" + la.lower()]] += np.array([fx * .30, fy * .30 - .05, .10]) * f * b; Y[S["q"]] += (fx * .06 * b, fy * .04 * b, -.20 * f * b); Y[S["t"]] += (22 * f * b, (16 if la == "D" else -16) * f * b, 0); Y[S["c"]] += (14 * f * b, 0, 0); Y[S["me"]] += np.array([-.30, .0, -.10]) * f * b; Y[S["md"]] += np.array([.30, .0, -.10]) * f * b; return Y
+            if braco: Y[S["m" + la.lower()]] += np.array([(.34 if la == "D" else -.34), fy * .30, -.24]) * f * b; Y[S["t"]] += (4 * b, 0, (-34 if la == "D" else 34) * (1 if fy < 0 else -1) * f * b); Y[S["c"]] += (0, 0, (-20 if la == "D" else 20) * f * a); return Y
+            if q_ == "peito": Y[S["t"]] += (-26 * f * b * (1 if fy < 0 else -1), 0, 10 * fx * f * b); Y[S["c"]] += (30 * f * a * (1 if fy < 0 else -1), 0, 0); Y[S["me"]] += np.array([-.10, .22, -.10]) * f * b; Y[S["md"]] += np.array([.10, .22, -.10]) * f * b; Y[S["q"]] += (0, fy * .05 * b, -.03 * b); return Y
             if cabe: Y[S["c"]] += ((-54 if fy < 0 else 40) * f * a * (1.2 if up else 1), 26 * fx * f * a, (34 * (1 if nome == "gancho" else .5)) * f * a); Y[S["t"]] += (-24 * f * b * (1 if fy < 0 else -1), 12 * fx * f * b, 20 * f * b); Y[S["me"]] += np.array([-.20, -.25, -.30]) * f * b; Y[S["md"]] += np.array([.24, -.20, -.34]) * f * b
             else: Y[S["b"]] += (26 * f * b, 0, 0); Y[S["t"]] += (34 * f * b, 0, 0); Y[S["c"]] += (16 * f * b, 0, 0); Y[S["qr"]] += (8 * b, 0, 0); Y[S["me"]] = mix(Y[S["me"]], np.array([.10, .62, -.40]), b); Y[S["md"]] = mix(Y[S["md"]], np.array([-.10, .62, -.40]), b); Y[S["q"]] += (0, -.10 * b, -.06 * b)
             return Y

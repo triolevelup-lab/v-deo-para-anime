@@ -84,7 +84,7 @@ def loft(centros, raios, seg=12, forma=2.0, R=None, fecha=True, suaviza=True, **
     V = np.concatenate(V); i, j = np.meshgrid(np.arange(n - 1), np.arange(seg), indexing="ij"); a0 = i * seg + j; b0 = i * seg + (j + 1) % seg; F = np.concatenate([np.stack([a0, b0, b0 + seg], -1).reshape(-1, 3), np.stack([a0, b0 + seg, a0 + seg], -1).reshape(-1, 3)])
     if fecha: m = len(V); V = np.concatenate([V, C[:1], C[-1:]]); j = np.arange(seg); F = np.concatenate([F, np.stack([np.full(seg, m), (j + 1) % seg, j], -1), np.stack([np.full(seg, m + 1), (n - 1) * seg + j, (n - 1) * seg + (j + 1) % seg], -1)])
     return Malha(V, F, duro=not suaviza, **k)
-def tubo(pts, r, seg=8, **k): pts = np.asarray(pts, float); return loft(pts, np.broadcast_to(np.asarray(r, float), (len(pts),)), seg, **k)
+def tubo(pts, r, seg=8, **k): pts = np.asarray(pts, float); r = np.asarray(r, float); return loft(pts, r if r.ndim == 2 else np.broadcast_to(r, (len(pts),)), seg, **k)
 def cilindro(r=.5, h=1.0, p=(0, 0, 0), seg=20, r2=None, chanfro=0.0, **k):
     r2 = r if r2 is None else r2; c = min(chanfro, h / 2.1, r * .9); z = [0, 0, h, h] if c <= 0 else [0, 0, c, h - c, h, h]; R = [0, r, r2, 0] if c <= 0 else [0, r - c, r, r2, r2 - c, 0]; V = np.array([[q * math.cos(a), q * math.sin(a), y] for q, y in zip(R, z) for a in np.linspace(0, 2 * PI, seg, endpoint=False)]); m = len(z)
     F = [t for i in range(m - 1) for j in range(seg) for t in ((i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg), (i * seg + j, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j))]
@@ -131,11 +131,12 @@ def voronoi2(ret, pts, buracos=()):
     """Células convexas do retângulo (x0,y0,x1,y1) menos os buracos retangulares."""
     x0, y0, x1, y1 = ret; B = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], float); pts = np.asarray(pts, float); S = []
     from scipy.spatial import cKDTree
-    viz = cKDTree(pts).query(pts, k=min(len(pts), 40))[1].reshape(len(pts), -1)
+    Dv, viz = (x.reshape(len(pts), -1) for x in cKDTree(pts).query(pts, k=len(pts)))   # todos, do mais perto ao mais longe: parar cedo demais deixa pedaços sobrepostos
     for i, p in enumerate(pts):
         c = B
-        for j in viz[i]:
-            if j != i and c is not None: q = pts[j]; c = corta2(c, (p + q) / 2, q - p)
+        for z, j in enumerate(viz[i]):
+            if c is None or (z % 4 == 0 and Dv[i, z] > 2 * np.sqrt(((c - p) ** 2).sum(1).max())): break
+            if j != i: q = pts[j]; c = corta2(c, (p + q) / 2, q - p)
         if c is None: continue
         L = [c]
         for a0, b0, a1, b1 in buracos:

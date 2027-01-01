@@ -44,6 +44,34 @@ class Cams:
         def f(t):
             P = np.array([_mole(lambda u, a=a: a.pos(u) if hasattr(a, "pos") else _pt(a, u), t) for a in quem]); H = max(getattr(a, "h", .6) for a in quem); m = (P.min(0) + P.max(0)) / 2; t0 = s.c._t0(t); an = math.radians(ang + gira * s.c._tf()); d = np.array([math.sin(an), math.cos(an), 0]); lat = np.array([d[1], -d[0], 0]); w = np.ptp(P @ lat) + H * .75; h = np.ptp(P[:, 2]) + H * 1.15; pr = np.ptp(P @ d) / 2; D = s._dist(h * folga, fov, w * folga) + pr; e = math.radians(alt); c = m + [0, 0, H * .52]; q = c + (d * math.cos(e) + [0, 0, math.sin(e)]) * (D - chega * s.c._tf()); q[2] = max(q[2], s.c.chao + .2); return Cam(q, c, fov)
         f.quem = [a for a in quem if hasattr(a, "osso")]; return f
+    def junto(s, quem, ang=25, **k):
+        """Anda na frente do grupo, vendo os rostos. ang: 0 = bem de frente, 90 = de lado, 180 = pelas costas."""
+        g = {}
+        def f(t):
+            t0 = s.c._t0(t)
+            if t0 not in g: q = quem[0].giro(t0 + .15); g[t0] = s.grupo(quem, math.degrees(-q) + ang, **k)
+            return g[t0](t)
+        f.quem = list(quem); return f
+    def dentro(s, a, ang=20, dist_=3.0, fov=60, alt=None):
+        """Acha sozinha um lugar com visão limpa do ator entre paredes e móveis (interiores, corredores, destroços) e fica ali acompanhando."""
+        g = {}
+        def acha(t0, t1):
+            T = np.linspace(t0, t1, 9); H = np.array([a.cabeca(t) for t in T]); P = np.array([a.peito(t) for t in T]); m = P[5]; an = a.giro(T[-1]); F = s.c.fis; lo, hi = getattr(F, "lo", np.zeros((0, 3))), getattr(F, "hi", np.zeros((0, 3))); k = np.all((lo < m + 7) & (hi > m - 7), 1) if len(lo) else np.zeros(0, bool); k[[d["i"] for d in F.portas]] = False; lo, hi = lo[k] - .06, hi[k] + .06; best = None; z0 = max(s.c.chao, min(a.pos(t)[2] for t in T)); z0 = max([h[2] for l, h in zip(lo, hi) if h[2] < m[2] and np.all(l[:2] < m[:2]) and np.all(h[:2] > m[:2])] + [s.c.chao]) 
+            for dd in (1.0, .8, 1.25, .62, .45):
+                for da in range(0, 360, 20):
+                    for zz in (1.5, .55, 2.1) if alt is None else (alt,):
+                        x = an + math.radians(-ang + da); q = np.array([m[0] - math.sin(x) * dist_ * dd, m[1] + math.cos(x) * dist_ * dd, z0 + zz]); 
+                        if np.any(np.all((q > lo - .12) & (q < hi + .12), 1)): continue
+                        v = 0
+                        for p in (*H, *P): d = p - q; d = np.where(np.abs(d) < 1e-6, 1e-6, d); u0, u1 = (lo - q) / d, (hi - q) / d; en, sa = np.minimum(u0, u1).max(1), np.maximum(u0, u1).min(1); v += not np.any((en < sa) & (sa > 0) & (en < .93))
+                        n = v - 1.5 * sum(dist(h_, q) < .95 for h_ in P) - .012 * min(da, 360 - da) / 10 - abs(dd - 1) * 2.2 - (zz != 1.5) * .25
+                        if best is None or n > best[0]: best = (n, q)
+            return best[1] if best else m + [0, 2, .5]
+        def f(t):
+            i = s.c._faixa(t)
+            if i not in g: g[i] = acha(*i)
+            return Cam(g[i], _mole(lambda u: a.peito(u) + [0, 0, .05], t, .06), fov)
+        f.livre = True; f.quem = [a]; return f
     # ---- movimento
     def fixa(s, p, alvo, fov=40, rola=0.0, atraso=.1):
         """Parada num ponto, acompanhando o alvo (ator, ponto ou função)."""

@@ -1,6 +1,7 @@
 """Olho crítico automático: confere quadro a quadro o que um diretor reclamaria. Não substitui OLHAR os quadros."""
 from .base import *
 from .render import Pintor
+from .hitbox import NOMES_PARTES
 def confere(f, avisa=print, altura=300):
     f.prepara(); P = Pintor(f, altura, 1, letras=False); R = []; nota = 100; n = 0
     def falha(peso, t, m): nonlocal nota; nota -= peso; R.append((t, m))
@@ -32,9 +33,32 @@ def confere(f, avisa=print, altura=300):
             G = P.T.grupos(); q = getattr(p.cam, "quem", []) or []; tl = p.dur * .5; w = p.mundo(tl)
             for a in q:
                 if a in c.atores and a.visivel(w): j = c.atores.index(a); fr = ((G >= 10 + 80 * j) & (G < 90 + 80 * j)).mean(); (falha(4, t, f"plano {i + 1}: {a.nome} devia aparecer e não aparece") if fr < .0015 else None)
+        for w, a in c.atravessados():
+            if c.filme(w) is not None: falha(3, c.ini + c.filme(w), f"{a.nome} atravessa uma parede inteira: use c.entra(...), c.sai(...) ou c.atravessa(...)")
+        for g in c.golpes:   # hitbox: o golpe encosta mesmo na parte certa?
+            a, b = g["de"], g["em"]
+            if any(h["de"] is b and h["em"] is a and abs(h["t"] - g["t"]) < .08 for h in c.golpes): continue   # choque de punho com punho
+            if b is None or not hasattr(b, "hitbox") or not g.get("arma") or g["arma"] == "lamina" or c.filme(g["t"]) is None: continue
+            fu = a._fundo(g["arma"], b, g["parte"], g["dir"], g["t"]); na = NOMES_PARTES[g["parte"].rstrip("DE")].lower() if g["parte"].rstrip("DE") in NOMES_PARTES else g["parte"]
+            if fu < -.05 * b.esc: falha(3, c.ini + c.filme(g["t"]), f"{a.nome} erra {b.nome} por {-fu * 100:.0f} cm ({g['nome']} em {na}): aproxime os dois ou use avanca=True")
+            elif fu > .12 * b.esc: falha(2, c.ini + c.filme(g["t"]), f"o golpe de {a.nome} afunda {fu * 100:.0f} cm em {b.nome} ({g['nome']} em {na})")
         W = np.arange(0, c.fim, .25)
         for i, a in enumerate(c.atores):
             for b in c.atores[i + 1:]:
                 col = [w for w in W if a.visivel(w) and b.visivel(w) and dist(a.pos(w), b.pos(w)) < .22 * (a.esc + b.esc) / 2 * 1.2 and not any(abs(w - g["t"]) < .5 for g in c.golpes) and c.filme(w) is not None]
                 if len(col) > 2: falha(3, c.ini + (c.filme(col[0]) or 0), f"{a.nome} e {b.nome} estão um dentro do outro por {len(col) * .25:.1f} s")
     R.sort(key=lambda q: q[0]); [avisa(f"  {t:6.1f}s  {m}") for t, m in R]; avisa(f"  nota técnica: {max(0, nota)}/100 ({n} falas e {sum(len(c.planos) for c in f.cenas)} planos conferidos)"); return max(0, nota), R
+def confere_video(arq, f=None, avisa=print):
+    """Lê o MP4 pronto: quadro piscando, pulo fora de corte, imagem congelada, preto, e volume."""
+    import subprocess, re
+    W, H = (90, 160) if f is None or f.H >= f.W else (160, 90); b = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", arq, "-vf", f"fps=24,scale={W}:{H}", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout, "u1"); n = len(b) // (W * H); b = b[: n * W * H].reshape(n, H, W).astype("f4")
+    if n < 3: avisa("  não há imagem nesse vídeo"); return
+    d = np.abs(np.diff(b, axis=0)).mean((1, 2)); p2 = np.abs(b[2:] - b[:-2]).mean((1, 2)); cortes = [c.ini + p.f0 for c in f.cenas for p in c.planos] if f else []; golpes = [c.ini + (c.filme(g["t"]) or -9) for c in f.cenas for g in c.golpes] + [c.ini + (c.filme(t) or -9) for c in f.cenas for t, *_ in c.fx.tela] if f else []; perto = lambda t, L, e: any(abs(t - x) < e for x in L)
+    pisca = [round(i / 24, 2) for i in range(1, n - 1) if min(d[i - 1], d[i]) > 2 and min(d[i - 1], d[i]) > 2.2 * max(p2[i - 1], .4) and not perto(i / 24, golpes, .3) and not perto(i / 24, cortes, .07)]; pula = [round((i + 1) / 24, 2) for i in range(1, len(d) - 1) if d[i] > 4 and d[i] > 3.2 * max(d[i - 1], d[i + 1], .5) and not perto((i + 1) / 24, cortes, .07) and not perto((i + 1) / 24, golpes, .3)]; cong = []; i = 0
+    while i < len(d):
+        j = i
+        while j < len(d) and d[j] < .03: j += 1
+        if j - i >= 10: cong.append((round(i / 24, 2), round((j - i) / 24, 1)))
+        i = j + 1
+    m = b.mean((1, 2)); preto = [round(i / 24, 1) for i in range(12, n - 14) if m[i] < 5][:6]; r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr; lu, pk = re.findall(r"I:\s+(-?[\d.]+) LUFS", r), re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)
+    avisa(f"  vídeo: {n} quadros ({n / 24:.1f} s), volume {lu[-1] if lu else '?'} LUFS, pico {pk[-1] if pk else '?'} dB"); avisa(f"  piscadas: {pisca[:12] or 'nenhuma'}\n  pulos fora de corte: {pula[:12] or 'nenhum'}\n  congelado: {cong or 'nunca'}\n  preto no meio: {preto or 'nunca'}"); return dict(pisca=pisca, pula=pula, congelado=cong, preto=preto)

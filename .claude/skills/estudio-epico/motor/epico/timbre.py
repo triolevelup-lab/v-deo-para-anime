@@ -88,6 +88,8 @@ def coracao(s=0): b = lambda f: seno(44 + 40 * cai(.18, 40)) * cai(.18, 20); ret
 def batida(s=0): return soma((explosao(1.6, s)[:int(2.2 * SR)], .8), (sino([55, 110.4, 165, 221], 2.2, 1.6), .35), (sopro(7, s), .2))
 def pop(s=0): return seno(420 + 620 * np.linspace(0, 1, int(.07 * SR))) * cai(.07, 45)
 def clique(s=0): return passa(branco(.02, s), 1500, 9000) * cai(.02, 260)
+def porta(s=0): u = T(.42); return soma((clique(s), .7), (passa(np.sin(2 * PI * np.cumsum(170 + 60 * np.sin(2 * PI * 2.1 * u) + 25 * np.sin(2 * PI * 31 * u)) / SR) ** 7, 300, 3200) * np.sin(PI * u / .42) ** 2, .28, .05), (soco(1, s), .25, .01))
+def bate_porta(s=0): return soma((passa(soco(3, s), 50, 1400), 1.0), (clique(s + 1), .5, .03))
 def brilho(s=0): return sum((sino([f, f * 2.01], 1.1, 5) for f in (1568, 2093, 2637)), 0) * .3 + .0
 def moeda(s=0): return soma((sino([1976, 3952], .12, 14), .6), (sino([2637, 5274], .7, 6), .7, .07))
 def sirene(d=4.0, s=0): u = T(d); return ent(np.tanh(1.4 * seno(620 + 320 * np.sin(2 * PI * .45 * u))) * .6, .3, .5)
@@ -106,7 +108,7 @@ def amb_espaco(d, s=0): u = T(d); return sum(np.sin(2 * PI * f * u + 2 * np.sin(
 def amb_dimensao(d, s=0): u = T(d); return amb_espaco(d, s) * .8 + sum(np.sin(2 * PI * f * u) * (.5 + .5 * np.sin(2 * PI * (.11 + .07 * i) * u + i)) for i, f in enumerate((233, 311, 466, 622))) * .035 + amb_vento(d, s) * .15
 def amb_lava(d, s=0): r = g_("la", s); return soma((passa(marrom(d, s), 25, 260), 1.0), *[(seno(70 + 110 * np.linspace(0, 1, int(.16 * SR))) * np.sin(PI * np.linspace(0, 1, int(.16 * SR))), float(r.uniform(.1, .35)), float(r.uniform(0, max(.1, d - .3)))) for _ in range(int(d * 3))])[:len(T(d))]
 def _volta(n): return lambda d, s=0: np.resize(np.roll(gravado(n), -g_("vo", s).integers(SR)), int(d * SR)) if tem(n) else passa(branco(d, s), 500, 6000) * .4
-SONS = dict(soco=soco, sopro=sopro, lamina=lamina, metal=metal, passo=passo, pouso=pouso, tombo=tombo, quebra=quebra, explosao=explosao, tremor=tremor, carga=carga, aura=aura, feixe=feixe, choque=choque, trovao=trovao, portal=portal, teleporte=teleporte, subida=subida, suga=suga, grave=grave, lento=lento, coracao=coracao, batida=batida, pop=pop, clique=clique, brilho=brilho, moeda=moeda, sirene=sirene)
+SONS = dict(soco=soco, porta=porta, bate_porta=bate_porta, sopro=sopro, lamina=lamina, metal=metal, passo=passo, pouso=pouso, tombo=tombo, quebra=quebra, explosao=explosao, tremor=tremor, carga=carga, aura=aura, feixe=feixe, choque=choque, trovao=trovao, portal=portal, teleporte=teleporte, subida=subida, suga=suga, grave=grave, lento=lento, coracao=coracao, batida=batida, pop=pop, clique=clique, brilho=brilho, moeda=moeda, sirene=sirene)
 AMB = dict(vento=amb_vento, cidade=amb_cidade, passaros=amb_passaros, noite=amb_noite, mar=amb_mar, espaco=amb_espaco, dimensao=amb_dimensao, lava=amb_lava, chuva=_volta("chuva"), chuva_forte=_volta("chuva_forte"), fogo=_volta("fogo"), panico=_volta("panico"), torcida=_volta("torcida"))
 _g = {}
 def som(nome, *a, **k):

@@ -1,0 +1,140 @@
+# Direção: escrever `filme.py`
+
+Sumário: 1 Tempo · 2 Espaço · 3 Atuar · 4 Lutar · 5 Destruir · 6 Efeitos · 7 Câmeras e planos · 8 Ritmo · 9 Música, som e letras · 10 Receitas · 11 Armadilhas
+
+## 1. Tempo
+Cada **cena** é um mundo contínuo, com o seu relógio em segundos começando em 0. Você marca *quando as coisas acontecem no mundo* e depois escolhe *de onde se vê*. Câmera lenta e congelada só mudam o filme, nunca a marcação.
+
+Nunca escreva tempo solto. Encadeie a partir das falas, porque o áudio real muda tudo:
+```python
+t = c.conversa([(kai, V[0]), (lia, V[1])], t=.4)   # devolve quando acabou de falar
+b = t + .6                                          # o golpe vem .6 s depois da fala
+V[0].dur                                            # duração da fala
+V[1].em("agora")                                    # segundo em que a palavra é dita, dentro da fala
+```
+Quase todo método devolve o instante em que termina: `chega = kai.anda((4, 0), t)`.
+
+## 2. Espaço
+Metros. Z é altura. O chão fica em z=0. Rua corre no eixo X; prédios ficam em Y positivo (norte). O sol vem do sul: **câmera no sul olhando para o norte vê tudo iluminado de frente**. Pessoa tem 1,75 m. Distância de luta: 1 m. De conversa: 1,4 m.
+`c.ator(FICHA, (x, y), olha=(x2, y2), base="parado")` põe alguém na cena olhando para um ponto.
+
+## 3. Atuar
+| Quero | Escreva |
+|---|---|
+| falar | `c.fala(a, V[i], t, olha=b, gesto="explica", rosto="feliz")` ou `c.conversa([...], t, pausa)` |
+| andar, correr | `a.anda((x, y), t, jeito="andar")`: andar, confiante, triste, cansado, furtivo, pesado, trote, correr, disparada, ninja, recuar |
+| olhar, virar o corpo | `a.olha(alvo, t)` · `a.vira(alvo, t)` |
+| emoção | `a.rosto("susto", t)` |
+| gesto de braço | `a.gesto("aponta", t, dur)` (serve andando) |
+| pose de corpo todo | `a.posa("poder", t, dur)` · jeito de ficar: `a.base("luta", t)` |
+| pular, mortal | `a.pula((x, y), t, altura=2, giro=1)` · z no destino para subir num telhado: `(x, y, 9)` |
+| voar | `a.voa((x, y, z), t, vel=14)` ou lista de pontos para curva |
+| sumir e surgir | `a.materializa(t)`, `a.desfaz(t)`, `a.teleporta((x, y), t)`, `a.some(t)`, `a.aparece(t)` |
+| energia no corpo | `a.aura(t0, t1, "#ffb52e", forca=1)` · `a.carrega(t, dur, cor)` |
+| segurar arma | `c.espada(a, "#cfd6e4", t0=2.0, brilho=1)` ou `a.leva(malha, "D")` |
+
+Passada, respiração, piscada, peso, cabelo e pano são automáticos. O seu trabalho é a intenção: em cada fala decida **para onde olha, o que a mão faz e quando a cara muda**. Quem escuta também.
+
+## 4. Lutar
+`a.golpe(nome, alvo, t, forca, esq=False, reage="auto")`: **t é o instante do contato**. O preparo, a aproximação, a reação do outro, a luz, o pó, o som, a tremida e o micro congelamento saem sozinhos.
+- Nomes: direto, jab, gancho, uppercut, martelo, chute_alto, chute_frontal, joelhada, giratorio, voadora, corte.
+- Força: 2 a 3 toque, 5 normal, 7 forte, 9 ou 10 decide a luta.
+- Ritmo bom: dois ou três golpes a cada .22 a .35 s, pausa de .5 s, um golpe grande.
+- Distância acima de 3 m: antes, `a.anda(..., jeito="disparada")` ou `voadora`.
+- `reage=None` quando você mesmo manda na reação:
+```python
+h = b + 1.2
+kai.golpe("chute_frontal", drex, h, 9, reage=None)
+fim = drex.arremessado((3, 22, 4), h + .01, ate=.5)   # velocidade em m/s; ate = bate em algo depois de .5 s e desaba
+```
+- Defesa: `b.posa("bracos_cruzados", t - .2, 1)`, ou desvio: `b.acao`/`b.anda(..., jeito="recuar")` e o golpe com `reage=None`.
+- Levantar: `a.levanta(t)`. Vários lutadores: dê a cada um um par e uma região, e alterne os planos; figurante usa `detalhe=.5` na ficha.
+- Os dois socos se encontrando: um `golpe` de cada no mesmo t com `avanca=False, reage=None`, mais `c.fx.onda(t, p, 12, 1.5)`.
+
+## 5. Destruir (de verdade)
+Prédio, muro, carro, poste, árvore e móvel são feitos de pedaços presos uns aos outros. Você diz a causa; a física decide o resto, e o estrago fica.
+| Quero | Escreva |
+|---|---|
+| prédio que pode quebrar | `k = c.predio((x, y), larg=12, fundo=8.5, andares=4, estilo="tijolo", frente=180)`; frente=180 vira a porta para a rua |
+| corpo atravessa paredes | `c.atravessa(ator, t0, t1, raio=.7)` durante o voo |
+| soco abre buraco | `c.quebra(t, (x, y, z), (0, 1, 0), raio=1.2, forca=10)` |
+| explosão | `c.explode(t, (x, y, z), raio=2.5)` |
+| feixe corta tudo no caminho | `c.rajada_energia(a, alvo, t0, t1, "azul", raio=.5)` |
+| prédio vem abaixo | `c.derruba(k, t, lado=(0, -1, 0))`: leva de 3 a 5 s; dê tempo e distância |
+| cratera no chão | `c.cratera(t, (x, y, 0), raio=2)` |
+| objeto solto | `c.carro(...)`, `c.objeto([caixa(...)], p)`: voam quando levam pancada |
+| tornado de vento | `c.rajada(t, p, raio, forca)` (mexe em roupa, cabelo, poeira) |
+
+Ordem que convence: rachadura ou silêncio → buraco → pedaços caindo → pó assentando → alguém olhando o estrago.
+Cada prédio detalhado custa alguns segundos de preparo. Use 2 ou 3 de verdade (`c.predio`) e deixe o resto para `c.cidade(vazio=(-16, 16))`, que é cenário e não quebra.
+
+## 6. Efeitos avulsos
+`c.fx.`: `portal(t0, t1, p, n, raio, "roxo", "azul")`, `relampago(t, p)`, `raio(t0, t1, f0, f1, cor)`, `esfera(t0, t1, f, raio, cor)`, `explosao`, `fogo(t0, t1, p, tam)`, `fumaca(t0, t1, p)`, `poeira(t, p, n)`, `anel_poeira`, `cacos`, `vidro`, `faiscas`, `onda(t, p, raio, forca)` (entorta a imagem), `corte(t, p, n, raio, cor)`, `rastro(t0, t1, f, cor)`, `espirro(t, p)` (água), `tremor(t, p, f)`.
+Onde se pede função, use `lambda u: a.osso("maoD", u)`; ossos úteis: cabeca, peito, barriga, maoD, maoE, peD, peE.
+`c.muda_clima(t, dur, "tempestade")` escurece o mundo na virada. `c.tela(t, dur, linhas=1)`: linhas de velocidade; também `clarao`, `impacto`, `preto`, `aberra`.
+
+## 7. Câmeras e planos
+`c.plano(camera, ate=t)` mostra do fim do plano anterior até t. `de=` volta ou pula no tempo (mostrar o mesmo golpe de dois lados). `dur=` em vez de `ate=`.
+| Câmera `c.cam.` | Para |
+|---|---|
+| `rosto(a, ang, alt, chega=.1)` | close. ang: graus em volta dele, 0 de frente, 25 é bonito, negativo é o outro lado |
+| `meio(a, ang)` · `corpo(a, ang)` · `heroi(a)` | cintura para cima · corpo todo · de baixo, com grandeza |
+| `dois(a, b, lado=1, gira=10)` · `ombro(a, b)` | luta ou conversa de lado · por cima do ombro |
+| `grupo([a, b, d], ang)` · `junto([a, b], 25)` | todo mundo (ang do mundo: 0 = do norte) · andando na frente deles, vendo os rostos |
+| `fixa((x, y, z), alvo, fov)` | tripé: a melhor para golpe, queda e desabamento. alvo = ator, ponto ou `lambda u: ...` |
+| `dentro(a)` | interior e destroços: acha sozinha um canto com visão limpa |
+| `segue(a)` · `caminho([p1, p2, p3], alvo)` · `orbita(alvo, raio, de, ate, alt)` | corre junto · drone · gira em volta |
+| `pov(a)` · `vertigem(a)` · `chicote(f1, f2, t)` | pelos olhos dele · fundo foge (choque) · virada borrada |
+| `na_mao(f)` · `inclina(f, 10)` · `zoom(f, 1, .6, t)` | enfeites por cima de outra câmera |
+
+Em pé (9:16) a largura é pouca: dois atores a mais de 3 m viram formigas. Aproxime-os, use a diagonal ou alterne closes.
+Lente: 28 a 35 para rosto, 45 a 60 para ação, 60 a 75 para gigantesco. Câmera baixa (z .4 a .9) dá tamanho.
+
+## 8. Ritmo
+```python
+c.plano(c.cam.dois(a, b), ate=h + .5, lento=(h - .05, h + .15, .2))   # câmera lenta a 20% em volta do golpe
+c.plano(c.cam.rosto(a), ate=t, para=[(t - .1, .4)])                    # congela .4 s
+```
+- Conversa: plano de 1,5 a 3 s. Luta: .5 a 1,5 s. Paisagem ou desabamento: 2,5 a 4 s. Acima de 6 s só se a câmera viajar.
+- Corte para o rosto de quem ouve **antes** de a frase acabar.
+- Ordem de uma pancada decisiva: aberto (preparo) → close do olhar (.4 s) → golpe em câmera lenta → aberto do estrago → silêncio.
+- `c.funde(abre=.3, fecha=.5)` clareia e escurece as pontas da cena.
+
+## 9. Música, som e letras
+Sons de passo, golpe, queda, quebra, poder, portal, pano e ambiente saem da própria cena. Acrescente só o que for de ideia: `c.som("coracao", t)`.
+```python
+f.prepara()                                   # calcula os tempos do filme
+g = f.cenas[0].filme(h)                       # mundo -> segundo do filme
+f.musica("misterio", 0, g - 2, .7); f.musica("batalha", g - 2, None, .9, drop=g)
+f.texto("A FENDA", .15, 2, "titulo", "#ffb52e", y=.2)     # estilos: titulo, lugar, nome, estrondo, outro
+```
+Para tempos de cenas seguintes: `f.cenas[1].ini + f.cenas[1].filme(t)`.
+
+## 10. Receitas
+**Entrar e sair de um prédio pela porta**
+```python
+k = c.predio((0, 12), larg=12, andares=3, frente=180)       # parede da frente em y = 12 - 4.25
+q = a.anda((0, 6.9), t, jeito="andar"); q = a.anda((0, 10.5), q)   # a porta fica no meio da fachada
+c.plano(c.cam.segue(a, tras=3, lado=.5), ate=q - 1); c.plano(c.cam.dentro(a), ate=q + 1.5)
+```
+Confira no quadro se a porta está em x = 0; se ele raspar na parede, ajuste o x do caminho.
+
+**Arremessado por dentro do prédio, e volta explodindo a parede:** veja `exemplos/a-fenda/filme.py`, do comentário "a luta" até "de dentro do prédio para fora".
+
+**Viagem para outro planeta:** cena 1 com `c.fx.portal(...)`, o ator anda para dentro e `a.desfaz(t)`; `c.tela(t, .3, clarao=1)`; cena 2 `f.cena("planeta", "alien")`, `d.planeta("alien")`, abre com plano aberto de 3 s sem fala, `a.materializa(.3)`.
+
+**Gravidade fraca:** `f.cena("lua", "espaco", grav=1.6)` muda a física dos pedaços; use `a.pula(..., altura=4, dur=2.4)`.
+
+**Transformação:** rosto baixo (1 s, silêncio) → `c.som("coracao", t)` → pedrinhas subindo (`a.aura(t, ...)`) → `vertigem` no rosto → `a.posa("poder", t2, 1.5)`, `c.cratera(t2, ...)`, `c.muda_clima(t2, 1, "tempestade")` → aberto.
+
+**Andar de dia, leve:** `exemplos/passeio/filme.py`.
+
+**Multidão:** `for i in range(8): c.ator(dict(FICHA, nome=f"p{i}", detalhe=.45, roupa=...), ...)`, longe da câmera, cada um com `olha` e um `anda` ou `gesto` em tempo diferente.
+
+## 11. Armadilhas
+- `c.plano` precisa cobrir o tempo de todas as falas; o `conferir` avisa a que ficou de fora.
+- Poste, árvore e ator parado atravessam a frente da câmera. Ao escolher `fixa`, trace a linha até o alvo.
+- Aura forte (acima de 1.2) e explosão perto da lente lavam a imagem. Afaste a câmera ou baixe `forca`.
+- Explosão solta fumaça por 2 a 3 s: a câmera seguinte fica fora da nuvem.
+- Dois `anda` ou `arremessado` que se sobrepõem no tempo: vale o último, e o corpo salta. Encadeie.
+- Não mova um ator para trás no tempo depois de já ter marcado o futuro dele: marque tudo em ordem.

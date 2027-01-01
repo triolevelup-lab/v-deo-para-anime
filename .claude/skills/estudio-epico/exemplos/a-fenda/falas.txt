@@ -1,0 +1,13 @@
+# A FENDA (filme de exemplo do Estúdio Épico)
+# NOME (jeito): texto
+NINA (feliz): Olha esse céu! Dia perfeito, né?
+RAVI (rindo): Perfeito demais. Lá vem problema.
+NINA (assustado): Ravi... o que é aquilo?
+MORVO (malvado): Este mundo agora é meu.
+RAVI (determinado): Hoje não.
+MORVO (debochado): Só isso, garoto?
+NINA (gritando): Ravi!
+RAVI (furioso): Agora é a minha vez!
+RAVI (gritando): Acabou, Morvo!
+NINA (feliz): A gente salvou o mundo!
+RAVI (pensativo): E quem paga o prédio?
