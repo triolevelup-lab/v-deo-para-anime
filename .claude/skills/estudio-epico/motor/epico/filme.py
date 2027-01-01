@@ -366,6 +366,19 @@ class Cena(MU.Cenario):
         if s.trans: a_, b_ = s.trans; e["preto"] = max(e.get("preto", 0), 1 - lim(tf / a_) if a_ else 0, 1 - lim((s.dur - tf) / b_) if b_ else 0)
         fo = p.k.get("foco"); 
         if fo is not None: P_ = fo.cabeca(w) if isinstance(fo, Ator) else fo(w) if callable(fo) else pos3(fo); Df = float((P_ - cam.p) @ cam.R[:, 1]); fo = (Df, p.k.get("desfoque", 1.0))
-        return T.quadro(tl, estado, cl, fx, e, q=q, abertura=.5 / ff, foco=fo, sub=sub, rel=w)
+        n = sub or T.sub
+        if n >= 4: n = int(lim(math.ceil(s._mexe(p, tl, .5 / ff, T) / (7 * T.H / 1920)), n, 3 * n))   # gesto rápido ganha mais poses no borrão: vira risco liso, não leque
+        return T.quadro(tl, estado, cl, fx, e, q=q, abertura=.5 / ff, foco=fo, sub=n, rel=w)
+    def _mexe(s, p, tl, ab, T):
+        """Quantos pixels o que mais corre na tela anda enquanto o obturador está aberto."""
+        t = [lim(tl - ab / 2, 0, p.dur), lim(tl + ab / 2, 0, p.dur)]; w = [p.mundo(x) for x in t]; C = [s.camera(p, x) for x in t]; m = 0.0; W = T.W / T.H
+        for c in C: c.asp = W
+        def d(a, b):
+            x, y = C[0].tela(a), C[1].tela(b)
+            if min(x[2], y[2]) < .2 or min(x[0], y[0]) > 1.05 or max(x[0], y[0]) < -.05 or min(x[1], y[1]) > 1.05 or max(x[1], y[1]) < -.05: return 0.0
+            return math.hypot((x[0] - y[0]) * T.W, (x[1] - y[1]) * T.H)
+        for a in s.atores:
+            if a.visivel(w[0]) and a.visivel(w[1]): m = max([m] + [d(a.osso(o, w[0]), a.osso(o, w[1])) for o in ("cabeca", "maoD", "maoE", "peD", "peE", "quadril", "antebracoD", "antebracoE")])
+        q = np.asarray(C[0].alvo, float); return max(m, .6 * d(q, q))
     def som(s, nome, t, volume=.6, p=None, **k): s.sons.append((t, nome, volume, dict(k, p=p))); return s   # no tempo do mundo
     def funde(s, abre=.0, fecha=.0): s.trans = (abre, fecha); return s

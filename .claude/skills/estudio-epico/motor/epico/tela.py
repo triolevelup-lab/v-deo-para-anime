@@ -108,13 +108,13 @@ class Tela:
                 if fb is s.fm: fb.clear()
                 if len(L): s._tex(s.pf, tD=s.D, tG=s.N, uRuido=s.ruido); s._u(s.pf, uTela=tuple(float(v) for v in fb.size)); s.iv.orphan(s.iv.size); s.iv.write(L.tobytes()); s.vf.render(c.TRIANGLE_STRIP, vertices=4, instances=len(L))
                 if fb is s.fm:
-                    c.disable(c.BLEND); s.f2.use(); s._tex(s.pj, tC=cor_, tF=s.m1); s._u(s.pj, uNOnda=0, uAsp=H / W); s.q[s.pj].render(); cor_ = s.t2; c.enable(c.BLEND)
+                    c.disable(c.BLEND); s.f2.use(); s._tex(s.pj, tC=cor_, tF=s.m1, tD=s.D); s._u(s.pj, uNOnda=0, uAsp=H / W, uFaz=(*[float(v) for v in s.m1.size], 1 / W, 1 / H)); s.q[s.pj].render(); cor_ = s.t2; c.enable(c.BLEND)
             c.disable(c.BLEND)
         al = s.f1 if cor_ is not s.t1 else s.f2; on = []
         for x in efe.get("ondas", [])[:6]:
             X = cam.tela(x[0]); 
             if X[2] > .3: on.append((X[0], 1 - X[1], x[1] / X[2] / math.tan(math.radians(cam.fov) / 2) / 2, x[2]))
-        al.use(); s._tex(s.pj, tC=cor_, tF=s.fx_); s._u(s.pj, uOnda=np.array(on or [[0] * 4], float), uNOnda=len(on), uAsp=H / W); s.q[s.pj].render(); cor_ = s.t1 if al is s.f1 else s.t2
+        al.use(); s._tex(s.pj, tC=cor_, tF=s.fx_, tD=s.D); s._u(s.pj, uFaz=(*[float(v) for v in s.fx_.size], 1 / W, 1 / H), uOnda=np.array(on or [[0] * 4], float), uNOnda=len(on), uAsp=H / W); s.q[s.pj].render(); cor_ = s.t1 if al is s.f1 else s.t2
         # brilho
         an = cor_; cp = np.array([.5, .5])
         for i, (a, fa, b, fb) in enumerate(s.bl):

@@ -103,9 +103,9 @@ def sonoridade(x):
     b1, a1 = [1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, .73248077421585]; b2, a2 = [1.0, -2.0, 1.0], [1.0, -1.99004745483398, .99007225036621]; y = sg.lfilter(b2, a2, sg.lfilter(b1, a1, x)); h = int(.1 * SR); c = np.cumsum(np.c_[np.zeros(2), y ** 2], 1); i = np.arange(0, max(1, y.shape[1] - 4 * h), h); P = (c[:, np.minimum(i + 4 * h, y.shape[1])] - c[:, i]).sum(0) / (4 * h); L = -.691 + 10 * np.log10(P + 1e-12); g = P[L > -70]
     if not len(g): return -70.0
     l = -.691 + 10 * np.log10(g.mean()) - 10; g = P[(L > -70) & (L > l)]; return float(-.691 + 10 * np.log10(g.mean()))
-def limita(x, teto=.89):
-    """Limitador com antecipação: nada estoura."""
-    p = np.abs(x).max(0); n = int(.004 * SR); from scipy.ndimage import maximum_filter1d, uniform_filter1d
+def limita(x, teto=.75):
+    """Limitador com antecipação que mede o pico real (entre as amostras): nada estoura nem depois de virar AAC no celular."""
+    p = np.abs(sg.resample_poly(x, 4, 1, axis=1)).max(0)[: 4 * x.shape[1]].reshape(-1, 4).max(1) if x.shape[1] else np.zeros(0); n = int(.004 * SR); from scipy.ndimage import maximum_filter1d, uniform_filter1d
     g = np.minimum(1, teto / np.maximum(maximum_filter1d(p, 2 * n + 1), 1e-9)); g = uniform_filter1d(np.minimum(g, sg.lfilter([1 - .9995], [1, -.9995], g[::1], zi=[g[0] * .9995])[0]), n); return np.clip(x * g, -teto, teto)
 def mistura(f, pasta=None, volumes=None, avisa=None, alvo=-14.0):
     """Devolve (master estéreo, canais separados, lista de sons). Falas mandam: música e ambiente abaixam sozinhos."""

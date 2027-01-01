@@ -179,14 +179,18 @@ def ouvir(pasta, arquivos=None, aperta=True, avisa=print):
     cand = [("o filme todo", list(range(len(V))))] + [(q, [f.i for f in V if f.quem == q]) for q in gente]
     try: modelo(); tem = True
     except Exception as e: tem = False; avisa(f"  aviso: {e}; vou usar o plano B (menos preciso).")
-    for arq in arquivos:
-        x = carregar(arq, 48000); x16 = carregar(arq, 16000); nome = _sem(os.path.splitext(os.path.basename(arq))[0]); num = re.findall(r"\d+", nome); pelo = [i for q, i in cand[1:] if norma(q) and norma(q) in norma(nome)]; pal = lambda I: [p for i in I for p in V[i].texto.split()]
-        if tem:
+    fila, sobrou, forca = list(arquivos), [], {}
+    while fila or (len(sobrou) == 1 and len(V) - len([k for k in ch if k in T]) == 1):
+        if not fila:   # sobrou um áudio e falta uma fala: só pode ser ela
+            arq = sobrou.pop(); forca[arq] = next(i for i, k in enumerate(ch) if k not in T); fila = [arq]; avisa(f"  Sobrou um áudio e falta uma fala: {os.path.basename(arq)} deve ser a fala {forca[arq] + 1}. Peça para a pessoa conferir essa no vídeo.")
+        arq = fila.pop(0); x = carregar(arq, 48000); x16 = carregar(arq, 16000); nome = _sem(os.path.splitext(os.path.basename(arq))[0]); num = re.findall(r"\d+", nome); pelo = [i for q, i in cand[1:] if norma(q) and norma(q) in norma(nome)]; pal = lambda I: [p for i in I for p in V[i].texto.split()]
+        if arq in forca: I = [forca[arq]]; R = alinhar_sem_modelo(x16, pal(I)); sc = .5
+        elif tem:
             o = transcrever(x16); ts = [(casar(pal(I), o), q, I) for q, I in cand + [(f'fala {f.i + 1}', [f.i]) for f in V]]
             # pedaços seguidos de um personagem (quando a pessoa grava em partes)
             for q, I in cand: ts += [(casar(pal(I[a:b]), o), f"{q}, falas {a + 1} a {b}", I[a:b]) for a in range(len(I)) for b in range(a + 2, len(I)) if abs(len("".join(map(norma, pal(I[a:b])))) - sum(len(norma(w["p"])) for w in o)) < 30][:60]
             (R, sc), q, I = max(ts, key=lambda c: c[0][1] + .02 * (c[2] in pelo) + 1e-4 * len(c[2])); avisa(f'  {os.path.basename(arq)}: {len(x) / 48000:.1f} s, parece ser "{q}" ({sc * 100:.0f}% igual ao roteiro)')
-            if sc < .45: avisa(f'  ATENÇÃO: o que foi dito não bate com o roteiro. Ouvi: "{" ".join(w["p"] for w in o)[:160]}". Pulei este arquivo.'); continue
+            if sc < .45: avisa(f'  ATENÇÃO: o que foi dito não bate com o roteiro. Ouvi: "{" ".join(w["p"] for w in o)[:160]}". Pulei este arquivo.'); sobrou.append(arq); continue
         else:
             I = pelo[0] if pelo else ([int(num[0]) - 1] if num and len(arquivos) >= len(V) and 0 < int(num[0]) <= len(V) else cand[0][1]); R = alinhar_sem_modelo(x16, pal(I)); sc = .8
         e = envelope(x, 48000, 200, .02); piso = max(.0025, np.percentile(e, 97) * .045); k = 0

@@ -60,7 +60,7 @@ Diga quanto vai demorar: o comando mostra a estimativa nos primeiros trechos. Se
 ```
 $E filme estudio/<filme> --tempo-max 540
 ```
-Parou no tempo? Rode de novo: continua de onde estava. Mudou um plano? Só ele é refeito. Não encerre com o filme pela metade. Entregue `filme.mp4`, `filme-sem-musica.mp4` (`--sem-musica`, leva segundos; serve para pôr a música do próprio aplicativo) e a página atualizada.
+Parou no tempo? Rode de novo: continua de onde estava. Mudou um plano? Só ele é refeito. Não encerre com o filme pela metade. Entregue `filme.mp4`, `filme-leve.mp4` (sai junto, cabe no WhatsApp), `filme-sem-musica.mp4` (`--sem-musica`, leva segundos; serve para pôr a música do próprio aplicativo) e a página atualizada.
 
 ### 8. Guardar
 `$E guardar estudio/<filme>` salva os personagens para o próximo (`ficha("nome")`). Anote em `estudio/licoes.md` até 3 linhas do que a pessoa corrigiu ou adorou, com o motivo. Se ela vai continuar em outra conversa, mande a pasta `personagens/`.
