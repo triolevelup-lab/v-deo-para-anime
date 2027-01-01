@@ -13,7 +13,7 @@ c = f.cena("campo", "dia"); c.campo()
 l, b = c.ator(LEO, (-.7, 0), olha=(-.7, 9)), c.ator(BIA, (.7, 0), olha=(.7, 9))
 t = c.conversa([(l, V[0]), (b, V[1])], t=.4); fim = t + .8
 c.plano(c.cam.junto([l, b], 15, chega=.15), ate=V[0].dur + .55)
-c.plano(c.cam.rosto(b, 20, chega=.1), ate=fim)
+c.plano(c.cam.rosto(b, -32, chega=.1), ate=fim)                # ang para o lado de quem ela olha: o rosto aparece
 
 f.texto("NOME_DO_FILME", .1, 1.6, "titulo", "#ffd23a", y=.20)
 f.musica("aventura", 0, None, .8)

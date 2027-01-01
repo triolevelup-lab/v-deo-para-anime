@@ -8,7 +8,7 @@ def confere(f, avisa=print, altura=300):
     for c in f.cenas:
         for z, (a, v, w, r) in enumerate(c.falas):
             if r is None: falha(8, c.ini, f'fala {v.i + 1} ("{v.texto[:30]}") não aparece em nenhum plano'); continue
-            bons = tot = 0; por = ""
+            bons = tot = 0; por = ""; per = 0
             for u in (.15, .5, .85):
                 t = r + v.dur * u; p = c._p(t); tl = lim(t - p.f0, 0, p.dur); wt = p.mundo(tl); C = c.camera(p, tl); C.asp = P.W / P.H; h = a.cabeca(wt); X = C.tela(h); fr = a.frente(wt); RH, pH = a.esqueleto(wt); fr = RH[a.OS_cab][:, 1]; ang = math.degrees(math.acos(lim(float(norm(C.p - h) @ fr), -1, 1))); tam = .30 * a.esc / max(X[2], .1) / (2 * math.tan(math.radians(C.fov) / 2)); tot += 1
                 if not (.03 < X[0] < .97 and .03 < X[1] < .95 and X[2] > .2): por = "a cabeça está fora do quadro"; continue
@@ -16,8 +16,9 @@ def confere(f, avisa=print, altura=300):
                 if tam < .035: por = "está muito longe (boca invisível)"; continue
                 P(c.ini + t); G = P.T.grupos(); i = c.atores.index(a); y, x = int(X[1] * P.H), int(X[0] * P.W); k = max(2, int(tam * P.H * .25)); q = G[max(0, y - k):y + k + 1, max(0, x - k):x + k + 1]; vi = ((q >= 10 + 80 * i) & (q < 90 + 80 * i)).mean() if q.size else 0
                 if vi < .45: por = "tem algo na frente do rosto"; continue
-                bons += 1
+                bons += 1; per += ang > 62 and tam > .12
             n += 1
+            if bons and per == bons: falha(2, c.ini + r, f'fala {v.i + 1} ({v.quem}): close muito de perfil, a boca quase some. Troque o sinal do ângulo da câmera')
             if bons == 0: falha(6, c.ini + r, f'fala {v.i + 1} ({v.quem}: "{v.texto[:28]}"): {por}')
         fs = sorted([(r, r + v.dur, v) for a, v, w, r in c.falas if r is not None], key=lambda q: q[0])
         for (a0, b0, v0), (a1, b1, v1) in zip(fs, fs[1:]):
