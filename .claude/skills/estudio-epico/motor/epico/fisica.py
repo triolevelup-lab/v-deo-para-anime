@@ -291,7 +291,13 @@ class Mundo:
                     if not no.isActive(): continue
                     b["q"] = b.get("q", 0) + 1 if no.getLinearVelocity().length() < .40 and no.getAngularVelocity().length() < 1.0 else 0
                     if b["q"] >= 4: no.setActive(False, True); b["q"] = 0
-        mv = np.where(np.abs(PP - s.C[None]).max((0, 2)) > .002)[0]; G = dict(mv=mv.astype("i4"), P=PP[:, mv], Q=QQ[:, mv].astype("f2"), C=s.C.astype("f4"), t_sol=t_sol.astype("f4"), M=s.M.astype("f4"), MT=MAT_.astype("i2"), some=np.array(s.some, bool), quebras=np.array(quebras or np.zeros((0, 7)), "f4").reshape(-1, 7)); os.makedirs(os.path.dirname(arq), exist_ok=True); np.savez(arq, **G); return Gravacao(s, G)
+        mv = np.where(np.abs(PP - s.C[None]).max((0, 2)) > .002)[0]; G = dict(mv=mv.astype("i4"), P=PP[:, mv], Q=QQ[:, mv].astype("f2"), C=s.C.astype("f4"), t_sol=t_sol.astype("f4"), M=s.M.astype("f4"), MT=MAT_.astype("i2"), some=np.array(s.some, bool), quebras=np.array(quebras or np.zeros((0, 7)), "f4").reshape(-1, 7)); os.makedirs(os.path.dirname(arq), exist_ok=True); np.savez(arq, **G); _poda(os.path.dirname(arq)); return Gravacao(s, G)
+def _poda(d, teto=1.2e9):
+    """As gravações de física mais antigas saem quando passam do teto (elas se refazem sozinhas)."""
+    L = sorted((os.path.join(d, a) for a in os.listdir(d) if a.startswith("fis_") and a.endswith(".npz")), key=os.path.getmtime, reverse=True); soma = 0
+    for i, a in enumerate(L):
+        soma += os.path.getsize(a)
+        if i and soma > teto: os.remove(a)
 class Gravacao:
     def __init__(s, M, G):
         s.__dict__.update(G); s.n = len(s.C); s.F = len(s.P); s._bat()
