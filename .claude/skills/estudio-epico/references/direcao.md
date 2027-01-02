@@ -1,6 +1,6 @@
 # Direção: escrever `filme.py`
 
-Sumário: 1 Tempo · 2 Espaço · 3 Atuar · 4 Lutar · 5 Destruir · 6 Efeitos · 7 Câmeras e planos · 8 Ritmo · 9 Música, som e letras · 10 Receitas · 11 Armadilhas
+Sumário: 1 Tempo · 2 Espaço · 3 Atuar · 4 Lutar · 5 Destruir · 6 Efeitos · 7 Câmeras e planos · 8 Ritmo · 9 Música, som e letras · 10 Receitas · 11 Armadilhas · 12 Cenário com cara de anime
 
 ## 1. Tempo
 Cada **cena** é um mundo contínuo, com o seu relógio em segundos começando em 0. Você marca *quando as coisas acontecem no mundo* e depois escolhe *de onde se vê*. Câmera lenta e congelada só mudam o filme, nunca a marcação.
@@ -82,6 +82,8 @@ Prédio, muro, carro, poste, árvore e móvel são feitos de pedaços presos uns
 Exemplo completo: `exemplos/tita/filme.py`.
 
 Ordem que convence: rachadura ou silêncio → buraco → pedaços caindo → pó assentando → alguém olhando o estrago.
+O prédio vem abaixo de verdade: com `c.derruba(k, t, None, 1.0)` ele desce reto em cima de si; com `lado=` ele tomba. Ator lá dentro: tire antes com `a.some(t)` ou deixe ele sair.
+**Entulho na frente:** em cada plano o motor procura um ângulo limpo e tira do quadro os cacos que tampam quem está em cena. Quer o caco na frente de propósito? `c.plano(..., limpa=False)`.
 Cada prédio detalhado custa alguns segundos de preparo. Use 2 ou 3 de verdade (`c.predio`) e deixe o resto para `c.cidade(vazio=(-16, 16))`, que é cenário e não quebra.
 
 ## 6. Efeitos avulsos
@@ -156,3 +158,15 @@ A porta não fica no meio da fachada: nunca chute a posição, use `c.entra`, `c
 - Explosão solta fumaça por 2 a 3 s: a câmera seguinte fica fora da nuvem.
 - Dois `anda` ou `arremessado` que se sobrepõem no tempo: vale o último, e o corpo salta. Encadeie.
 - Não mova um ator para trás no tempo depois de já ter marcado o futuro dele: marque tudo em ordem.
+- Quem é arremessado para dentro de um prédio precisa cair num cômodo, não numa divisória. A parede de dentro fica perto do meio do fundo: pare o voo antes (`ate=`) e confira onde ele ficou com `a.pos(t)`.
+
+## 12. Cenário com cara de anime
+O fundo conta metade da história. Um plano bonito tem **três distâncias**: algo perto e desfocado ou cortado pela borda, quem importa no meio, e o lugar lá atrás, mais claro e mais azulado.
+- **Lugar com dono.** Antes de escolher a cena, decida quem vive ali. Loja de quê? O que tem na janela? Troque o `letreiro`, a cor do prédio, a árvore. Uma rua de cerejeiras ao fim da tarde e uma rua de fios sob chuva não são o mesmo lugar.
+- **Luz com motivo:** sol quente de um lado, sombra fria do outro, e um fio de luz recortando o cabelo. À noite, a luz vem do que existe: letreiro, janela, poste, poder. Ponha quem fala perto de uma delas.
+- **Sombra no chão e no corpo:** rua toda no sol é chapada. Deixe árvore, fio e prédio riscarem o quadro de sombra.
+- **Tamanho:** ponha algo que todo mundo conhece (bicicleta, porta, carro) perto do que é enorme.
+- **Vento** em toda cena de fora, do mesmo lado para folha, capim, cabelo e fumaça. É o que tira a cara de maquete.
+- **Primeiro o lugar, depois a câmera:** faça um plano aberto só para olhar (`$E quadros -t`), ache o canto bonito, e leve os atores até ele.
+- **Céu é cenário:** câmera baixa com um terço de céu mostra as nuvens. `c.muda_clima` na virada vale mais que qualquer explosão.
+- Limpo onde o rosto está, cheio nas bordas. Se o fundo briga com o rosto, troque o ângulo ou use `c.plano(..., foco=a)`, que desfoca o resto (`desfoque=1.5` aumenta). No `cam.rosto` o fundo já sai de foco sozinho; `foco=False` desliga.

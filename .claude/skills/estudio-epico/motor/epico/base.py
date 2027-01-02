@@ -17,7 +17,7 @@ def cor(c):
     return tuple(float(x) for x in c)
 CORES = dict(preto="#16161c", branco="#f2f0ea", cinza="#8a8d94", grafite="#33363f", vermelho="#c8262b", vinho="#6d1628", laranja="#f0761f", amarelo="#f5bf2a", dourado="#d9a032",
     verde="#2f9e4f", musgo="#4d5b34", menta="#63d0ae", azul="#2760c8", marinho="#1b2547", ciano="#26c3e6", roxo="#6a35c0", lilas="#b39be8", rosa="#ef6fa6", marrom="#6a432a", bege="#d9c19a", creme="#efe0c0", jeans="#3d5a86",
-    pele1="#ffe0c8", pele2="#f3c29c", pele3="#d99a6c", pele4="#a8683f", pele5="#6f412a", pele6="#4a2b1f")
+    pele1="#ffe0c8", pele2="#f3c29c", pele3="#dda680", pele4="#b07a58", pele5="#7c5140", pele6="#563a30")
 # ---- curvas de tempo
 def _volta(t): c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 def _mola(t): return 1 - math.exp(-6.5 * t) * math.cos(13 * t) if t < 1 else 1.0

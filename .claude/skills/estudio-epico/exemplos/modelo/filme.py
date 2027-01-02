@@ -3,10 +3,10 @@ from epico.filme import *
 f = Filme("NOME_DO_FILME", "FORMATO"); V = f.falas(None)          # V[0], V[1]... são as linhas de falas.txt (com .dur do áudio real)
 
 # ---------- elenco (ou ficha("nome") para um personagem guardado)
-LEO = dict(nome="leo", corpo="heroi", pele="pele3", energia="#35b8ff", rosto=dict(olho="heroi", cor_olho="#22b8ff"), cabelo=dict(tipo="espetado", cor="#20202e", ponta="#3566ff"),
-           roupa=dict(tronco=dict(tipo="jaqueta", cor="#d8342c", cor2="#f4f0e6", camisa="#22242e"), pernas=dict(tipo="cargo", cor="#2c3348"), pes=dict(tipo="bota", cor="#3a2a24", cor2="#d9a032"), maos=dict(tipo="luva", cor="#1e1e26", meio=1), extras=["cinto"]))
-BIA = dict(nome="bia", corpo="heroina", pele="pele1", energia="#ff6ad0", rosto=dict(olho="doce", cor_olho="#3ec27a"), cabelo=dict(tipo="longo", cor="#c8452e", ponta="#ff9a4a"),
-           roupa=dict(tronco=dict(tipo="moletom", cor="#ffd24a", cor2="#ffffff"), pernas=dict(tipo="calca", cor="#3a5a8c"), pes=dict(tipo="tenis", cor="#f4f4f4", cor2="#ff5a4a")))
+LEO = dict(nome="leo", molde="rapaz", altura=1.76, corpo="heroi", pele="pele3", energia="#35b8ff", cor_olho="#22b8ff", cabelo=dict(cor="#20202e", cor2="#3566ff"),
+           roupa=dict(cima=dict(cor="#d8342c"), baixo=dict(cor="#2c3348"), extras=["cinto"]), pinta=[dict(tipo="emblema", forma="raio", cor="#f4f0e6")])
+BIA = dict(nome="bia", molde="longa", altura=1.65, pele="pele1", energia="#ff6ad0", cor_olho="#3ec27a", cabelo=dict(cor="#c8452e", cor2="#ff9a4a"),
+           roupa=dict(cima=dict(cor="#ffd24a"), baixo=dict(cor="#3a5a8c"), acess=dict(cor="#ff5a4a")))
 
 # ---------- cena 1
 c = f.cena("campo", "dia"); c.campo()

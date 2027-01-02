@@ -11,6 +11,7 @@ void main(){
  bool gente=ti==1||ti==2||ti>=6;float ndl=dot(N,uSol),sh=ndl>-.2?sombra(P,N):0.;
  float so=gente?.035:mix(.5,.16,uEstilo);if(ti==2)sh=mix(sh,1.,.25);if(ti==6)so=.075;
  float lz=smoothstep(-so,so,ndl-(ti==6?-.08:gente?.06:.12*uEstilo))*sh;if(ti==7)lz=mix(lz,1.,.55);if(!gente)lz=mix(max(ndl,0.)*sh,lz*(.55+.45*max(ndl,0.)),uEstilo);if(ti==3)lz=mix(lz,sh*(.5+.5*ndl),.5);
+ if(!gente&&uCeu.x>.05&&uSolCor.r>.05){vec2 q=(P.xy-uSol.xy/max(uSol.z,.25)*P.z)*.021-vec2(uT*.035,0.);float s=smoothstep(.47,.60,no2(q)*.72+no2(q*2.7+4.)*.28);lz*=1.-.42*s*min(uCeu.x*1.6,1.)*smoothstep(15.,42.,d);} // sombra de nuvem passando
  // oclusão
  float ao=0.;{float r=.55,ja=hs2(gl_FragCoord.xy+float(uSub)*7.1)*6.28;float R=clamp(r/d*.9,.004,.09);for(int i=0;i<8;i++){float f=ja+float(i)*2.4,q=(float(i)+.7)/8.;vec2 e=u+vec2(cos(f)*uRes.y/uRes.x,sin(f))*R*q;vec3 w=pos(e,texture(tD,e).r)-P;float l=length(w);ao+=max(dot(w/max(l,.001),N)-.12,0.)*smoothstep(r*2.2,r*.3,l);}ao=clamp(1.-ao/8.*2.3,0.,1.);}
  vec3 am=mix(uAmbB,uAmbC,N.z*.5+.5)*mix(.35,1.,ao);if(gente)am=mix(uAmbB,uAmbC,.6+.25*N.z)*mix(.66,1.,ao)*1.5;if(gente)am=mix(am,vec3(lum(am)*1.12),.55);

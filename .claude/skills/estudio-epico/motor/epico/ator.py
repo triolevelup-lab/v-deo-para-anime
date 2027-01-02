@@ -58,10 +58,12 @@ _JUNTO = dict(me=("xe",), md=("xd",), fe=("ye", "Pe"), fd=("yd", "Pd"))
 def _trap(x, r):
     """Anda com saída e chegada curtas e velocidade constante no meio."""
     x = lim(x); r = max(r, 1e-4); return x * x / (2 * r * (1 - r)) if x < r else 1 - (1 - x) ** 2 / (2 * r * (1 - r)) if x > 1 - r else (x - r / 2) / (1 - r)
+def _rampa_(a, b, x): x = np.clip((x - a) / max(b - a, 1e-6), 0, 1); return x * x * (3 - 2 * x)
 def _inclina(g): X = np.zeros(NP); X[S["b"]] = (g * .35, 0, 0); X[S["t"]] = (g * .65, 0, 0); X[S["c"]] = (-g * .7, 0, 0); return X
 class Ator:
     real = True   # usa movimentos capturados; a.real = False volta às poses desenhadas
     _mirando = []
+    pes_ = None
     def __init__(s, cena, ficha, pos=(0, 0, 0), olha=None, base="parado"):
         s.c = cena; s.preso = []; s.f = ficha; s.n = ficha.get("nome", f"ator{len(cena.atores)}"); s.nome = s.n; s.P = (Boneco if ficha.get("molde") else Personagem)(ficha, 10 + len(cena.atores) * 80); s.md = s.P.md; s.esc = s.md.esc; s.h = s.md.alt; p = pos3(pos); s.cam_ = [(-9.0, -9.0, p, p, "lin", 0.0)]; s.gir = [(-9.0, -9.0, 0.0, 0.0)]; s.acoes = []; s.bases = [(-9.0, base, .25)]; s.exps = [(-9.0, "neutro", .1)]; s.olhos = [(-9.0, None, .2)]; s.miras = []; s.falas = []; s.marcas = []; s.vis = [(-9.0, True)]; s.alfa = []; s.itens = []; s.corr = []; s.s = (len(cena.atores) + 1) * 3.7; s.aura_ = []; s.rt = {}; s.adic = []; s.sumico = []; s.brilhos = []; s.OS_cab = O['cabeca']
         if olha is not None: s.gir = [(-9.0, -9.0, *(2 * [rumo(pos3(olha if not isinstance(olha, Ator) else olha.pos(0)) - p)]))]
@@ -112,6 +114,9 @@ class Ator:
         for f in s.adic:
             a = f(t)
             if a is not None: X = X + a
+        if s.pes_ is not None:
+            x = lim((t - s.t_pes) * s.hz_pes, 0, len(s.pes_) - 1.001); i = int(x); q = s.pes_[i] + (s.pes_[i + 1] - s.pes_[i]) * (x - i)
+            if np.abs(q).max() > 1e-4: L = s.esc * (s.md.coxa + s.md.canela); H = rz(-s.giro(t)); X = X.copy(); X[S["fe"]] += H @ q[:3] / L; X[S["fd"]] += H @ q[3:6] / L; X[S["q"]] += (0, 0, q[6] / L)
         return X
     def _olha(s, t):
         r = (None, 0.0); ant = None
@@ -193,7 +198,7 @@ class Ator:
         def f(u):
             x = (u - t) % (2 * (b - a)); x = x if x < b - a else 2 * (b - a) - x; B = base(u); Y = c.pose(a + x, esq, 1.05); Z = B + (Y - B) * forca; Z[S["c"]] = B[S["c"]] + (Y[S["c"]] - c.media[S["c"]]) * .5 * forca; return Z
         return s.acao(t, dur, f, entra, sai, CL.ALTO)
-    def rosto(s, nome, t, troca=.12, **k): s.exps.append((t, RO.expr(nome, **k) if k else nome, troca)); s.exps.sort(key=lambda b: b[0]); return s
+    def rosto(s, nome, t, troca=.12, **k): (RO.expr(nome) if not isinstance(nome, str) or nome in RO.EXPR else (_ for _ in ()).throw(SystemExit(f"Não conheço o rosto \"{nome}\". Use um destes: " + ", ".join(RO.EXPR)))); s.exps.append((t, RO.expr(nome, **k) if k else nome, troca)); s.exps.sort(key=lambda b: b[0]); return s
     def olha(s, alvo, t, troca=.22): s.olhos.append((t, alvo if isinstance(alvo, Ator) or callable(alvo) or alvo is None else pos3(alvo), troca)); s.olhos.sort(key=lambda b: b[0]); s.rt.clear(); return s
     def vira(s, para, t, dur=.3):
         p = para if np.isscalar(para) else rumo((para.pos(t + dur) if isinstance(para, Ator) else pos3(para)) - s.pos(t)); g = s.giro(t); s.gir = [k for k in s.gir if k[0] < t]; s.gir.append((t, t + dur, g, p)); s.rt.clear(); return s
@@ -410,11 +415,43 @@ class Ator:
         """Objeto preso no corpo. mao: "D", "E" ou o nome de qualquer osso ("peito", "antebracoE", "cabeca"...)."""
         s.itens.append((objeto, "mao" + mao if mao in ("D", "E") else mao, t0, t1, np.eye(3) if R is None else R, np.asarray(p, float))); return s
     # ---- pano, cabelo longo e peso do cabelo: simulados uma vez, guardados
+    def _planta(s, fim, hz=60):
+        """Pé plantado: acha no filme inteiro quando cada sola está apoiada, encosta ela no chão e tira o escorregão."""
+        s.pes_ = None; s.rt.clear(); e = s.esc; n = int((fim + .6) * hz) + 2; t0 = -.5; T = t0 + np.arange(n) / hz; Q = []
+        for k in ("peE", "peD"):
+            if k not in s.hb.pv: return
+            b, q = s.hb.pv[k]; z = q[:, 2] + s.md.P[b][:, 2]; w = np.where(z < z.min() + .016)[0]; w = w[np.linspace(0, len(w) - 1, 40).astype(int)]; Q.append((b[w], q[w]))
+        V = np.zeros((n, 2, 40, 3)); z0 = np.zeros(n); ok = np.ones(n, bool)
+        viv = s._vivo(T)
+        for i, t in enumerate(T):
+            if not viv[i] and i: z0[i], V[i], ok[i] = z0[i - 1], V[i - 1], False; continue
+            R, p = s.esqueleto(t); z0[i] = s.pos(t)[2]; X = s.pose(t); ok[i] = float(X[S["ar"]][0]) < .3 and np.abs(X[S["corpo"]]).max() < 25 and not any(a <= t < b for a, b, _, _ in s.preso) and s._nome_base(t) not in ("flutuar", "flutua", "voar", "voo", "voo_rapido", "deitado", "brucos", "sentado")
+            for f, (b, q) in enumerate(Q): V[i, f] = (p[b] + np.einsum("nij,nj->ni", R[b], q)) * e
+        ok &= np.abs(np.gradient(z0) * hz) < .15; vc = np.linalg.norm(np.gradient(np.stack([s.pos(t)[:2] for t in T]), axis=0), axis=1) * hz; O_ = np.zeros((n, 7)); k_ = e ** .5; ap = np.zeros((n, 2), bool); dv = np.gradient(V, axis=0) * hz
+        for f in range(2):
+            j = V[:, f, :, 2].argmin(1); h = V[np.arange(n), f, j, 2] - z0; vm = dv[np.arange(n), f, j]; c = ok & (h < .065 * e) & (np.linalg.norm(vm, axis=1) < (.65 + .22 * vc) * k_); o = np.zeros((n, 3)); i = 0; C = []
+            while i < n:   # trechos de apoio: tapa buraquinho, ignora toque de raspão
+                if c[i]:
+                    a = i
+                    while i < n and (c[i] or (c[i:i + 4].any() and ok[i])): i += 1
+                    if i - a >= .08 * hz: C.append((a, i))
+                i += 1
+            for a, b in C: d = -np.cumsum(vm[a:b, :2] / hz, 0); d -= (d.max(0) + d.min(0)) / 2; m = np.linalg.norm(d, axis=1).max(); d *= min(1, .17 * e / max(m, 1e-6)); o[a:b, :2] = d; o[a:b, 2] = -h[a:b]; ap[a:b, f] = True
+            L = [(0, 0)] + C + [(n, n)]
+            for (a0, a1), (b0, b1) in zip(L, L[1:]):   # no ar o acerto some aos poucos
+                if b0 <= a1: continue
+                g = np.arange(a1, b0); u = (g - a1 + 1) / (b0 - a1 + 1); A, B = (o[a1 - 1] if a1 else 0 * o[0]), (o[b0] if b0 < n else 0 * o[0]); cur = (b0 - a1) < .30 * hz; w0 = 1 - _rampa_(0, 1 if cur else min(1, .16 * hz / (b0 - a1)), u); w1 = _rampa_(0 if cur else 1 - min(1, .16 * hz / (b0 - a1)), 1, u); o[g] = A * w0[:, None] + B * w1[:, None]
+            o[:, 2] = np.where(ok, np.maximum(o[:, 2], -h), o[:, 2])   # nunca entra no chão
+            for _ in range(2): o[1:-1] = (o[:-2] + 2 * o[1:-1] + o[2:]) / 4
+            O_[:, f * 3:f * 3 + 3] = o * np.where(ok | ap[:, f], 1, 0)[:, None]
+        b = np.where(ap, O_[:, [2, 5]], 0).sum(1) / np.maximum(ap.sum(1), 1); w = np.hanning(int(.22 * hz) | 1); O_[:, 6] = np.convolve(np.pad(b, len(w) // 2, mode="edge"), w / w.sum(), "valid")[:n] * .7; s.pes_, s.t_pes, s.hz_pes, s.apoio = np.clip(O_, -.2 * e, .2 * e), t0, hz, ap; s.rt.clear()
     def prepara(s, fim, hz=60):
         """Simula cabelo, capa, cachecol e saia do filme inteiro (uma vez só)."""
         s.sim = {}; s.corr_rt = list(s.P.correntes); s.corr = []; n = int((fim + .6) * hz) + 2; s.hz, s.t_sim = hz, -.5; B0 = s.md.P; cab = np.zeros((n, 2)); v, x = np.zeros(2), np.zeros(2); ant = None; caps = [("quadril", "peito", .135), ("coxaE", "canelaE", .085), ("coxaD", "canelaD", .085), ("canelaE", "peE", .065), ("canelaD", "peD", .065), ("peito", "pescoco", .125)]
         Rs, Ps, Ws = np.zeros((n, NO, 3, 3)), np.zeros((n, NO, 3)), np.zeros((n, 3))
+        viv = s._vivo(s.t_sim + np.arange(n) / hz)
         for i in range(n):
+            if not viv[i] and i: Rs[i], Ps[i], Ws[i], cab[i] = Rs[i - 1], Ps[i - 1], Ws[i - 1], x; continue
             t = s.t_sim + i / hz; R, p = s.esqueleto(t); Rs[i], Ps[i] = R[:NO], p[:NO]; hc = p[O["cabeca"]] * s.esc; Rc = R[O["cabeca"]]; vel = np.zeros(3) if ant is None else (hc - ant) * hz; ant = hc; w = Ws[i] = s.c.vento(t, hc); al = np.clip(np.array([(vel - w) @ Rc[:, 1] * .035, -((vel - w) @ Rc[:, 0]) * .035]), -.55, .55)
             for _ in range(2): v += ((al - x) * 190 - v * 13) / hz / 2; x = x + v / hz / 2
             cab[i] = x
@@ -424,10 +461,23 @@ class Ator:
             s.sim[c["nome"]] = _panos(Rep, Ws, CA, CB, r, np.linalg.norm(np.diff(Q, axis=0), axis=2) * s.esc, np.linalg.norm(np.roll(Q, -1, 1) - Q, axis=2) * s.esc, float(hz), 2, s.c.chao + .015, leve, rig, bool(c["fechado"]), G)
         if s.P.boneco and len(s.P.js):
             k = s.P; nb = NO + NX; RB, PB = np.zeros((n, nb, 3, 3)), np.zeros((n, nb, 3)); RB[:, :NO], PB[:, :NO] = Rs, Ps * s.esc
-            for i in range(n): a, b = k.extras(Rs[i], Ps[i]); RB[i, NO:], PB[i, NO:] = a, b * s.esc
+            for i in range(n):
+                if not viv[i] and i: RB[i, NO:], PB[i, NO:] = RB[i - 1, NO:], PB[i - 1, NO:]; continue
+                a, b = k.extras(Rs[i], Ps[i]); RB[i, NO:], PB[i, NO:] = a, b * s.esc
             hc = np.stack([PB[:, O["cabeca"]] + np.einsum("nij,j->ni", Rs[:, O["cabeca"]], np.array(q)) * s.esc * s.md.k["cabeca"] for q in ((0, .0, .10), (0, .012, .075))], 1); CA2, CB2 = np.concatenate([CA, hc[:, :1], hc[:, 1:]], 1), np.concatenate([CB, hc[:, :1] + 1e-4, hc[:, 1:] + 1e-4], 1); r2 = np.r_[np.array([.105, .078, .078, .055, .055, .070]) * s.esc, np.array([.108, .092]) * s.esc * s.md.k["cabeca"]]
             s.sim["molas"] = _solta(RB, PB, Ws, k.mp, k.mt, k.mk, k.mpai, nb, k.P0[:nb], CA2, CB2, r2, float(hz), s.esc)
         s.sim["cab"] = cab; s.corr = s.corr_rt or [dict(nome=None)]; s.rt.clear()
+    def _vivo(s, T):
+        """Em que instantes vale a conta: quando aparece, com um segundo de folga para o pano assentar."""
+        v = np.array([s.visivel(t) for t in T]); h = int(round(1 / max(T[1] - T[0], 1e-3))); k = np.convolve(v, np.ones(2 * h + 1), "same") > 0; return k
+    _CALC = ("pes_", "t_pes", "hz_pes", "apoio", "sim", "hz", "t_sim")
+    def _chave(s, fim):
+        """Assinatura do movimento: amostras do esqueleto e do vento. Igual = não precisa simular de novo."""
+        import hashlib, json; d = os.path.dirname(os.path.abspath(__file__)); h = hashlib.sha1(repr((fim, s.c.chao, s.vis, [p[:2] for p in s.preso])).encode() + json.dumps(s.f, sort_keys=True, default=str).encode()); [h.update(open(os.path.join(d, a), "rb").read()) for a in ("ator.py", "corpo.py", "boneco.py", "acessorio.py", "clipes.py", "pose.py")]
+        T = np.unique(np.round(np.r_[np.arange(-.5, fim + .5, .125), [x for a in s.c.atores for m in a.miras for x in (m[1] - .03, m[1], m[2])], [e["t"] + .02 for e in s.c.golpes]], 3)); viv = s._vivo(np.arange(-.5, fim + .6, 1 / 60))
+        for t in T:
+            if viv[min(int((t + .5) * 60), len(viv) - 1)]: R, p = s.esqueleto(float(t)); h.update(np.round(R[:NO], 3).astype("f4").tobytes()); h.update(np.round(p[:NO] * s.esc, 3).astype("f4").tobytes()); h.update(np.round(s.c.vento(float(t), p[0] * s.esc), 2).astype("f4").tobytes())
+        return h.hexdigest()[:20]
     def _sim(s, nome, t):
         A = s.sim[nome]; x = lim((t - s.t_sim) * s.hz, 1, len(A) - 3); i = int(x); u = x - i; p0, p1, p2, p3 = (A[i + k].astype(float) for k in (-1, 0, 1, 2)); return .5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3)
     def matrizes(s, t):

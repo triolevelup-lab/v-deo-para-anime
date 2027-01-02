@@ -1,46 +1,46 @@
 {
  "nome": "morvo",
- "corpo": "atleta",
+ "molde": "elegante",
  "altura": 2.12,
+ "corpo": "atleta",
  "pele": "#9a8ac0",
  "energia": "#a03cff",
- "rosto": {
-  "olho": "severo",
-  "cor_olho": "#ff2f6a",
-  "presas": 1,
-  "brilha": 1
- },
+ "cor_olho": "#ff2f6a",
  "cabelo": {
-  "tipo": "longo",
   "cor": "#e9e4f6",
-  "ponta": "#8a5ad8"
+  "cor2": "#8a5ad8"
  },
  "roupa": {
-  "tronco": {
-   "tipo": "casaco",
-   "cor": "#1a1626",
-   "cor2": "#8a2fd0",
-   "camisa": "#2c1440",
-   "couro": 1
+  "cima": {
+   "cor": "#1a1626"
   },
-  "pernas": {
-   "tipo": "calca",
+  "baixo": {
    "cor": "#15121e"
   },
-  "pes": {
-   "tipo": "botona",
-   "cor": "#1b1620",
-   "cor2": "#8a2fd0"
-  },
-  "maos": {
-   "tipo": "luva",
-   "cor": "#3a1a5a"
+  "acess": {
+   "cor": "#8a2fd0"
   },
   "extras": [
+   {
+    "tipo": "capa",
+    "cor": "#1a1226",
+    "cor2": "#8a2fd0"
+   },
    {
     "tipo": "ombreira",
     "cor": "#5a2a8a"
    }
   ]
- }
+ },
+ "pinta": [
+  {
+   "tipo": "tinta",
+   "cor": "#ff2f6a"
+  },
+  {
+   "tipo": "faixas",
+   "onde": "antebraco",
+   "cor": "#2c1440"
+  }
+ ]
 }

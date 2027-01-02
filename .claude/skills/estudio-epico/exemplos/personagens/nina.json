@@ -1,36 +1,38 @@
 {
  "nome": "nina",
- "corpo": "heroina",
+ "molde": "chanel",
+ "altura": 1.66,
  "pele": "pele1",
  "energia": "#ff6ad0",
- "rosto": {
-  "olho": "doce",
-  "cor_olho": "#d0409a"
- },
+ "cor_olho": "#d0409a",
  "cabelo": {
-  "tipo": "rabo",
   "cor": "#e8508c",
-  "ponta": "#ffb0d8"
+  "cor2": "#ffb0d8"
  },
  "roupa": {
-  "tronco": {
-   "tipo": "moletom",
-   "cor": "#f6f2f8",
-   "cor2": "#ff6ad0"
+  "cima": {
+   "molde": "rapaz",
+   "cor": "#f6f2f8"
   },
-  "pernas": {
-   "tipo": "calca",
+  "baixo": {
+   "molde": "rapaz",
    "cor": "#2c2a44"
   },
   "pes": {
-   "tipo": "tenis",
-   "cor": "#ff6ad0",
-   "cor2": "#ffffff"
-  },
-  "maos": {
-   "tipo": "luva",
-   "cor": "#2c2a44",
-   "meio": 1
+   "molde": "rapaz",
+   "cor": "#ff6ad0"
   }
- }
+ },
+ "pinta": [
+  {
+   "tipo": "emblema",
+   "forma": "estrela",
+   "cor": "#ff6ad0"
+  },
+  {
+   "tipo": "listra",
+   "onde": "braco",
+   "cor": "#ff6ad0"
+  }
+ ]
 }

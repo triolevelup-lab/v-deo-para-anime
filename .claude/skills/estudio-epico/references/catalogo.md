@@ -1,14 +1,43 @@
 # Catálogo: o que já existe
 
 ## Ficha de personagem
+Personagem de anime modelado: um **molde** dá rosto, cabelo e corpo, e a ficha troca altura, cores, cabelo, roupa, acessórios e pintura. O mesmo molde vira pessoas bem diferentes.
 ```python
-KAI = dict(nome="kai", corpo="heroi", altura=1.78, pele="pele3", energia="#35b8ff",
-  rosto=dict(olho="heroi", cor_olho="#22b8ff", cicatriz=1),
-  cabelo=dict(tipo="espetado", cor="#20202e", ponta="#3566ff"),
-  roupa=dict(tronco=dict(tipo="jaqueta", cor="#d8342c", cor2="#f4f0e6", camisa="#22242e"),
-             pernas=dict(tipo="cargo", cor="#2c3348"), pes=dict(tipo="bota", cor="#3a2a24", cor2="#d9a032"),
-             maos=dict(tipo="luva", cor="#1e1e26", meio=1), extras=["cinto", dict(tipo="cachecol", cor="#f0a51f")]))
+KAI = dict(nome="kai", molde="rapaz", altura=1.77, corpo="heroi", pele="pele3", energia="#ffb52e", cor_olho="#ff9a1e",
+  cabelo=dict(cor="#2a2030", cor2="#ff7a1e"),                       # cor2 = pontas
+  roupa=dict(cima=dict(cor="#d8342c"), baixo=dict(cor="#2b2f45"), extras=["cinto", dict(tipo="cachecol", cor="#ffcf3a", cor2="#ff8a1e")]),
+  pinta=[dict(tipo="emblema", forma="raio", cor="#ffcf3a"), dict(tipo="faixas", onde="punho")])
+LIA = dict(nome="lia", molde="chanel", altura=1.66, cabelo=dict(cor="#e8508c", cor2="#ffb0d8"), roupa=dict(cima=dict(molde="rapaz", cor="#f6f2f8"), baixo="rapaz"))   # rosto de um, roupa de outro
 ```
+`$E molde` mostra todos numa imagem. **Olhe antes de escolher.**
+| Molde | Como é |
+|---|---|
+| rapaz | cabelo curto bagunçado, moletom com capuz, calça |
+| elegante | cabelo curto repicado, colete, camisa e gravata, calça |
+| longa · chanel | uniforme com colete e laço; cabelo comprido · cabelo curto |
+| coque · marias | vestido de feira com avental · vestido liso, duas marias e orelhas de gato |
+| boneca · gotica | vestido claro de babado, rabo de lado · vestido escuro estampado, cabelo curto |
+| androide | roupa colada de ficção, cabelo curto, antenas |
+
+| Campo | Opções |
+|---|---|
+| corpo | normal, heroi, atleta, gigante, esguio, crianca, alto · `medidas=dict(ombro=1.1, perna_c=1.05, cabeca=.95)` ajusta |
+| pele, cor_olho | pele1 (clara) a pele6 (escura) ou qualquer cor · uma cor, ou duas para olhos diferentes |
+| cabelo | `cor`, `cor2`, `tipo="longa"` (cabelo de outro molde; comprido com capuz fura o pano: olhe de perto) |
+| roupa | `cima`, `baixo`, `pes`, `acess` (gravata, laço): `dict(cor=, molde=, sem=True)`. Saia sempre vem com bermuda por baixo |
+| extras | cinto, faixa, capa, cachecol, ombreira, bandana, oculos, tapa_olho, visor, mascara, bone, chapeu, coroa, fones, orelhas, capacete, mochila, espada_costas, asas, rabo_animal, brinco: cada um é medido no corpo de quem usa |
+| pinta | `faixas` (onde: punho, antebraco, braco, canela, coxa), `emblema` (forma: raio, estrela, chama, lua, circulo, garra, coracao, caveira ou texto curto; onde: peito, costas), `listra` (braco, perna), `barra` (peito, barriga, perna), `cicatriz` (olho, bochecha), `tinta`, `bandeide` |
+| armadura | `armadura="armadura_falcao"` ou `dict(modelo=, cor=, cor2=, cor3=, luz=)` por cima da roupa: use `cima="elegante"` com `acess=dict(sem=True)`, porque capuz sobra para fora |
+
+**Modelo próprio:** a pessoa pode desenhar no VRoid Studio (grátis) e mandar o `.vrm`: `$E molde arquivo.vrm nome --filme estudio/<filme>` e use `molde="nome"`. Só com direito de uso.
+
+Cores: `"#rrggbb"` ou nome: preto, branco, cinza, grafite, vermelho, vinho, laranja, amarelo, dourado, verde, musgo, menta, azul, marinho, ciano, roxo, lilas, rosa, marrom, bege, creme, jeans.
+
+**Desenho que funciona:** uma cor dona por personagem, um objeto que balança (cachecol, capa, cabelo comprido), um detalhe que conta a história dele, e uma silhueta diferente da dos outros. Vilão maior, mais escuro, olhos vivos. Duas ou três cores por pessoa, não seis. Nenhum personagem principal com a roupa original do molde na cor original: fica com cara de modelo pronto.
+
+### Boneco de peças (sem molde)
+Para o que os moldes não fazem: gente gorda ou idosa, barba, careca, monstro, boneco de bloco, robô. Menos bonito de perto; bom para figurante e criatura. Mesmos movimentos e golpes.
+`dict(nome=, corpo="gordo", pele=, rosto=dict(olho="calmo", barba="cheia"), cabelo=dict(tipo="careca"), roupa=dict(tronco=dict(tipo="quimono", cor=, cor2=), pernas=dict(tipo="larga"), pes=dict(tipo="bota")))`
 | Campo | Opções |
 |---|---|
 | corpo | heroi, atleta, heroina, esguio, crianca, gordo, gigante, bloco · `altura` em metros · `medidas=dict(ombro=1.2, braco=1.1)` ajusta |
@@ -26,26 +55,31 @@ KAI = dict(nome="kai", corpo="heroi", altura=1.78, pele="pele3", energia="#35b8f
 | modelo | `modelo="robo_tita"` ou `dict(modelo="robo_tita", cor=, cor2=, cor3=, luz=)`: o corpo inteiro é um robô; `altura=12.5` faz um gigante |
 | outros | `orelha="elfo"`, `chifres=1`, `detalhe=.5` (figurante leve), `musculo=` 0 a 1.5 (quanto o corpo é marcado), `relevo=False` (roupa lisa) |
 
-A roupa é feita em camadas com relevo de verdade: bolso, zíper, botão, lapela, placa, barra, costura, dobra de tecido e músculo por baixo. Isso sai sozinho do tipo escolhido. `$E partes <filme>` mostra o corpo de cada um montado por partes coloridas, com nome e caixa de acerto.
-
-Cores: `"#rrggbb"` ou nome: preto, branco, cinza, grafite, vermelho, vinho, laranja, amarelo, dourado, verde, musgo, menta, azul, marinho, ciano, roxo, lilas, rosa, marrom, bege, creme, jeans.
-
-**Desenho que funciona:** uma cor dona por personagem, um objeto que balança (cachecol, capa, rabo, casaco), um detalhe que conta a história dele, e uma silhueta diferente da dos outros. Vilão maior, mais escuro, olhos acesos. Duas ou três cores por pessoa, não seis.
+`$E partes <filme>` mostra o corpo de cada um montado por partes coloridas, com nome e caixa de acerto.
 
 ## Lugares
 `c = f.cena(nome, clima)` e depois um cenário:
 | Cenário | O que é |
 |---|---|
-| `c.cidade(vazio=(-16, 16), lados=(1, -1))` | rua com prédios; `vazio` é onde você põe os que quebram |
-| `c.rua()` · `c.campo()` · `c.parque()` · `c.floresta()` · `c.praia()` · `c.deserto()` · `c.gelo()` | ao ar livre |
+| `c.cidade(vazio=(-16, 16), lados=(1, -1), vida=1.0, arvores="verde", carros=True, fiacao=True)` | rua viva: prédios com lojas, letreiros, toldos, varandas e telhado, calçada com árvores e coisas de gente, carros parados, postes com fios, torres ao longe. `vazio` é onde você põe os que quebram. `vida` de 0 (deserta) a 1.5 (apertada) |
+| `c.rua()` | só a rua com calçada, faixas, bueiros e travessia |
+| `c.campo(tipo=)` · `c.parque(tipo=)` · `c.floresta(tipo=)` | com capim, flores e árvores que mexem no vento |
+| `c.praia()` · `c.deserto()` · `c.gelo()` | ao ar livre |
 | `c.planeta("marte")` | marte, lua, alien, lava, gelo |
 | `c.ilhas()` · `c.dimensao()` · `c.espaco()` | ilhas flutuantes · plataforma no vazio roxo · sem chão (use `base="flutuar"`) |
 | `c.arena()` · `c.estacao()` | coliseu · corredor de nave |
-| `c.sala("quarto")` | quarto, sala, cozinha, aula, laboratorio. 5,2 x 4,6 m, aberta do lado sul: câmera em y de -2 a -5 |
+| `c.sala("quarto", larg=5.2, fundo=4.6)` | quarto, sala, cozinha, aula, laboratorio, todos mobiliados, com janela, cortina e cidade lá fora. Aberta do lado sul: câmera em y de -2 a -5 |
 
-Peças: `c.predio(p, larg, fundo, andares, estilo, frente, cor_)` (tijolo, reboco, concreto, vidro, casa, loja, pedra, futuro, barraco), `c.muro(a, b, alt)`, `c.torre(p, r, alt)`, `c.carro(p, g, cor_=)`, `c.poste(p)`, `c.arvore(p, alt=)`, `c.placa("TEXTO", p, larg, alt, g, cor_, fundo)`, `c.modelo("arquivo.glb", p, alt=)`. Móveis: `c.objeto(mesa(), p)`, cadeira(), sofa(cor), estante(), monitor(), vaso() (vêm de `from epico.mundo import *`).
+Árvores (`tipo=`, `arvores=`): verde, escura, cerejeira, outono, jacaranda, alien.
+
+**O que quebra:** `c.predio(p, larg, fundo, andares, estilo, frente, cor_, letreiro=)` (tijolo, reboco, concreto, vidro, casa, loja, pedra, futuro, barraco). Já vem com vitrine, toldo, letreiro, varanda, ar-condicionado e, por dentro, loja no térreo e casa em cima. `letreiro="DOJO KAI"`, `("CAFÉ LUA", "#ffe7b0", "#23324f")` (letra, fundo) ou `False`. `c.muro(a, b, alt)`, `c.torre(p, r, alt)`, `c.carro(p, g, cor_=, tipo="hatch")` (carro, hatch, furgao), `c.poste(p)`, `c.arvore(p, alt=, tipo="cerejeira")`.
+
+**Enfeites:** `c.enfeite(DE.banco(), (x, y), g)` com `from epico import detalhe as DE`: banco, lixeira, hidrante, maquina, correio, placa_rua, cone, vaso(g), canteiro(g), bicicleta, caixas_(g), lampiao, semaforo, abajur, tapete, livros(n, g), bichinho, mochila, relogio, luzinhas(a, b), violao, quadro_negro (`g = rng("nome")`); com desenho impresso: jornaleiro(A), ponto_onibus(A), cavalete(A), cartaz(0, A) (`A = c._atlas()`). O enfeite sai sozinho do caminho de quem anda, da frente da câmera e do meio de uma luta; `fica=True` obriga a ficar, `solto=True` voa quando leva pancada.
+
+Outras peças: `c.placa("TEXTO", p, larg, alt, g, cor_, fundo)`, `c.modelo("arquivo.glb", p, alt=)`, `c.luz((x, y, z), "#ffc27a", raio, forca)` (lâmpada, fogueira, tela). Móveis: `c.objeto(mesa(), p)`, cadeira(), sofa(cor), estante(), monitor(), vaso() (vêm de `from epico.mundo import *`).
 
 **Climas:** dia, manha, tarde, anoitecer, noite, chuva, tempestade, apocalipse, neve, espaco, marte, alien, lava, dimensao, dimensao_luz, sombras, aurora, dentro, dentro_noite.
+Ajuste por cima: `f.cena("rua", "tarde", vento=2, nuvens=.6)`. `vento` mexe folha, capim, roupa e nuvem (1 é brisa, 3 é ventania).
 Combinam: marte+marte, alien+alien, lava+lava, lua+espaco, ilhas+dimensao_luz, sala+dentro, estacao+dentro.
 
 ## Atuação

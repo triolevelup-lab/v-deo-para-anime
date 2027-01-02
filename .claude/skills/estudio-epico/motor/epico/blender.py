@@ -22,12 +22,22 @@ def _materiais(bpy):
             if n == "tijolo": tj = nt.nodes.new("ShaderNodeTexBrick"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (PI / 2, 0, 0); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], tj.inputs["Vector"]); tj.inputs["Scale"].default_value = 4; tj.inputs["Mortar Size"].default_value = .018; tj.inputs["Mortar"].default_value = (.35, .32, .29, 1); mx = nt.nodes.new("ShaderNodeMixRGB"); mx.blend_type = "MULTIPLY"; mx.inputs["Fac"].default_value = .0; nt.links.new(a.outputs["Color"], tj.inputs["Color1"]); nt.links.new(a.outputs["Color"], tj.inputs["Color2"]); nt.links.new(tj.outputs["Color"], b.inputs["Base Color"])
         F[i] = m; return m
     return faz
-def _malha(bpy, nome, m, mats, v=None, img=None):
+def _boneco_mat(bpy, P, td, nome):
+    """Folha de textura do personagem como material: cor chapada de anime, com luz e sombra do Blender."""
+    from . import boneco as BO; from PIL import Image
+    arq = os.path.abspath(os.path.join(td, f"{nome}_folha.png")); Image.fromarray(BO.folha(P)).save(arq); im = bpy.data.images.load(arq); im.pack(); m = bpy.data.materials.new(nome + "_pele_e_roupa"); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = im; nt.links.new(t.outputs["Color"], b.inputs["Base Color"]); nt.links.new(t.outputs["Alpha"], b.inputs["Alpha"]); nt.links.new(t.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .18; b.inputs["Roughness"].default_value = .75; b.inputs["Specular IOR Level"].default_value = .15; return m
+def _uv_folha(m):
+    """UV de cada parte -> lugar dela na folha única (v para cima, como o Blender lê)."""
+    from . import boneco as BO
+    r = np.asarray(m.r, float).copy(); k = m.m == MAT["boneco"]; ti = np.round(np.asarray(m.c)[:, 3] * 255).astype(int)
+    for i, (x, y, w, h) in enumerate(BO.TILES.values()): q = k & (ti == i); uv = np.clip(np.where((r[q, :2] >= 0) & (r[q, :2] <= 1), r[q, :2], np.mod(r[q, :2], 1)), .002, .998); r[q, 0] = (x + uv[:, 0] * w) / BO.AW; r[q, 1] = 1 - (y + uv[:, 1] * h) / BO.AH
+    return r
+def _malha(bpy, nome, m, mats, v=None, img=None, pele=None):
     """Malha do motor -> objeto do Blender com cor por vértice, UV do rosto e materiais."""
     me = bpy.data.meshes.new(nome); v = m.v if v is None else v; f = np.array(m.f, "i4"); g_ = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); ru = np.einsum("ij,ij->i", g_, np.asarray(m.n, float)[f].sum(1)) < 0; f[ru] = f[ru][:, ::-1];   # face virada ao contrário fica preta no Cycles
     me.vertices.add(len(v)); me.vertices.foreach_set("co", np.asarray(v, "f4").ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 3, "i4")); me.polygons.foreach_set("loop_total", np.full(len(f), 3, "i4")); mf = np.asarray(m.m)[f[:, 0]]; U = np.unique(mf); ix = np.zeros(len(f), "i4")
-    for k, u in enumerate(U): me.materials.append(img if img is not None and u == MAT["imagem"] else mats(int(u))); ix[mf == u] = k
-    me.polygons.foreach_set("material_index", ix); ca = me.color_attributes.new("cor", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.c_[_srgb(m.c), np.ones(len(v))].astype("f4").ravel()); uv = me.uv_layers.new(name="UV"); uv.data.foreach_set("uv", np.asarray(m.r)[f.ravel(), :2].astype("f4").ravel()); me.update(); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); nr = np.asarray(m.n, float); l = np.linalg.norm(nr, axis=1, keepdims=True); me.normals_split_custom_set_from_vertices((nr / np.maximum(l, 1e-6)).tolist()); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); return o
+    for k, u in enumerate(U): me.materials.append(pele if pele is not None and u == MAT["boneco"] else img if img is not None and u == MAT["imagem"] else mats(int(u))); ix[mf == u] = k
+    me.polygons.foreach_set("material_index", ix); ca = me.color_attributes.new("cor", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.c_[_srgb(np.clip(m.c, 0, 1)), np.ones(len(v))].astype("f4").ravel()); uv = me.uv_layers.new(name="UV"); uv.data.foreach_set("uv", (_uv_folha(m) if pele is not None else np.asarray(m.r))[f.ravel(), :2].astype("f4").ravel()); me.update(); me.validate(); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); nr = np.asarray(m.n, float); l = np.linalg.norm(nr, axis=1, keepdims=True); me.normals_split_custom_set_from_vertices((nr / np.maximum(l, 1e-6)).tolist()); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); return o
 def _curvas(bpy, alvo, caminho, fr, V):
     """Grava quadros-chave em bloco (rápido)."""
     if not alvo.animation_data: alvo.animation_data_create()
@@ -35,6 +45,8 @@ def _curvas(bpy, alvo, caminho, fr, V):
     ac = alvo.animation_data.action
     for j in range(V.shape[1]):
         fc = ac.fcurves.new(caminho, index=j) if V.shape[1] > 1 else ac.fcurves.new(caminho); fc.keyframe_points.add(len(fr)); fc.keyframe_points.foreach_set("co", np.c_[fr, V[:, j]].astype("f4").ravel()); fc.keyframe_points.foreach_set("interpolation", np.full(len(fr), 1, "i4")); fc.update()
+    ad = alvo.animation_data
+    if hasattr(ad, "action_slot") and ad.action_slot is None and len(getattr(ac, "slots", ())): ad.action_slot = ac.slots[0]   # do Blender 4.4 em diante a ação só toca se o encaixe estiver ligado
 def _quats(R):
     Q = np.array([quat(r) for r in R]); 
     for i in range(1, len(Q)):
@@ -48,17 +60,19 @@ def _foto(a, im):
     """Rosto desenhado por cima da pele (o desenho é transparente)."""
     from PIL import Image
     x = np.asarray(im, float) / 255; al = x[..., 3:4]; p = np.asarray(cor(a.f.get('pele', 'pele2')), float)[:3]; return Image.fromarray((np.clip(x[..., :3] + (1 - al) * p, 0, 1) * 255).astype('u1'))
-def _rosto(c, a, tf, w):
+def _rosto(c, a, tf, w, so=False):
     from . import rosto as RO
     b = None
     for at, v, t0, r in c.falas:
         if at is a and r is not None and r - .05 <= tf < r + v.dur + .1: b = v.boca(tf - r)
-    e = a.expressao(w, b); return repr([(k, np.round(x, 2)) for k, x in e.items()]), lambda: RO.rosto(dict(a.f.get("rosto", {}), pele=a.f.get("pele", "pele2"), cor_cabelo=(a.f.get("cabelo") or {}).get("cor")), e, w)[0]
+    e = a.expressao(w, b)
+    if so: return e
+    return repr([(k, np.round(x, 2)) for k, x in e.items()]), lambda: RO.rosto(dict(a.f.get("rosto", {}), pele=a.f.get("pele", "pele2"), cor_cabelo=(a.f.get("cabelo") or {}).get("cor")), e, w)[0]
 def exporta(f, qual, saida, glb=None, avisa=print):
     """Cena inteira no tempo do filme (câmera lenta incluída), 24 quadros por segundo, para abrir e mexer no Blender."""
     bpy = _bpy(); from PIL import Image; f.prepara(); c = f.cenas[qual]; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; fps = f.fps; sc.render.fps = fps; n = int(c.dur * fps); sc.frame_start, sc.frame_end = 1, n; fr = np.arange(1, n + 1); mats = _materiais(bpy); tfs = (fr - 1) / fps; W = []; CA = []
     for tf in tfs: p = c._p(tf); W.append(p.mundo(lim(tf - p.f0, 0, p.dur))); CA.append(c.camera(p, lim(tf - p.f0, 0, p.dur)))
-    B = np.stack([c.ossos(w) for w in W]); avisa(f"  levando {n} quadros e {c.nb} peças para o Blender..."); rd = os.path.splitext(saida)[0] + "_rostos"; os.makedirs(rd, exist_ok=True); _mundo(bpy, c)
+    B = np.stack([c.ossos(w) for w in W]); avisa(f"  levando {n} quadros e {c.nb} peças para o Blender..."); rd = os.path.splitext(os.path.abspath(saida))[0] + "_rostos"; os.makedirs(rd, exist_ok=True); _mundo(bpy, c)
     def solido(nome, m, b):
         M = B[:, b]; mexe = np.abs(M[:, :3] - M[:1, :3]).max() > 1e-4; v0 = M[0, :3]; o = _malha(bpy, nome, m, mats); cen = m.v.mean(0); me = o.data; me.vertices.foreach_set("co", (m.v - cen).astype("f4").ravel()); P = M[:, :3, 3] + np.einsum("nij,j->ni", M[:, :3, :3], cen); o.rotation_mode = "QUATERNION"; o.location = P[0]; o.rotation_quaternion = quat(v0[:, :3] / max(np.linalg.norm(v0[:, 0]), 1e-6))
         if mexe: s = np.maximum(np.linalg.norm(M[:, :3, 0], axis=1), 1e-6); _curvas(bpy, o, "location", fr, P); _curvas(bpy, o, "rotation_quaternion", fr, _quats(M[:, :3, :3] / s[:, None, None])); o.scale = (s[0],) * 3
@@ -76,16 +90,19 @@ def exporta(f, qual, saida, glb=None, avisa=print):
                 else: par.append(F)
             if par: _malha(bpy, f"parado{i}", pega(np.concatenate(par)), mats)
             continue
+        if a.P.boneco:
+            mr = None; pl = _boneco_mat(bpy, a.P, rd, a.nome); o = _malha(bpy, a.nome, m, mats, pele=pl); nr = a.P.nr; PW = [a.P.pesos(_rosto(c, a, tf, W[j], True)) for j, tf in enumerate(tfs)]; me = o.data; o.shape_key_add(name="base"); base = np.asarray(m.v, "f4")   # rosto: uma chave de forma por morfo, com a fala e a emoção já animadas
+            for nm_ in sorted({q for w_ in PW for q, x_ in w_.items() if abs(x_) > .004 and q in a.P.im}): sk = o.shape_key_add(name=nm_); z_ = base.copy(); z_[:nr] += a.P.morf[a.P.im[nm_]].astype("f4"); sk.data.foreach_set("co", z_.ravel()); sk.slider_max = 2; _curvas(bpy, me.shape_keys, f'key_blocks["{nm_}"].value', fr, np.array([[w_.get(nm_, 0.0)] for w_ in PW]))
         ult, k_, im0 = None, 0, None
-        for j, tf in enumerate(tfs):   # rosto falando: sequência de imagens
+        for j, tf in enumerate(tfs if not a.P.boneco else []):   # rosto falando: sequência de imagens
             s, faz = _rosto(c, a, tf, W[j])
             if s != ult: ult = s; im0 = _foto(a, faz()).resize((512, 512))
             im0.save(os.path.join(rd, f"{a.nome}_{j + 1:04d}.png"), compress_level=1)
-        img = bpy.data.images.load(os.path.join(rd, f"{a.nome}_0001.png")); img.source = "SEQUENCE"; mr = _rosto_mat(bpy, img, a.nome); tx = next(x for x in mr.node_tree.nodes if x.type == "TEX_IMAGE"); tx.image_user.frame_duration = n; tx.image_user.use_auto_refresh = True
-        o = _malha(bpy, a.nome, m, mats, img=mr); ar = bpy.data.armatures.new(a.nome + "_ossos"); ao = bpy.data.objects.new(a.nome + "_ossos", ar); sc.collection.objects.link(ao); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode="EDIT"); P0 = a.md.P; nm = []
-        pos_ = {i_: P0[i_] for i_ in range(NO)}
+        if not a.P.boneco: img = bpy.data.images.load(os.path.join(rd, f"{a.nome}_0001.png")); img.source = "SEQUENCE"; mr = _rosto_mat(bpy, img, a.nome); tx = next(x for x in mr.node_tree.nodes if x.type == "TEX_IMAGE"); tx.image_user.frame_duration = n; tx.image_user.use_auto_refresh = True
+        o = o if a.P.boneco else _malha(bpy, a.nome, m, mats, img=mr); ar = bpy.data.armatures.new(a.nome + "_ossos"); ao = bpy.data.objects.new(a.nome + "_ossos", ar); sc.collection.objects.link(ao); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode="EDIT"); P0 = a.md.P; nm = []
+        pos_ = {i_: q for i_, q in enumerate(a.P.P0)} if a.P.boneco else {i_: P0[i_] for i_ in range(NO)}; from .boneco import EX; NM = list(OS[:NO]) + (EX if a.P.boneco else [])
         for cc in a.P.correntes: Q = np.array(cc["P"]).reshape(-1, 3); pos_.update({cc["i0"] + z: q for z, q in enumerate(Q)})
-        for z in range(a.P.nos): e = ar.edit_bones.new(OS[z] if z < NO else f"pano{z}"); q = pos_.get(z, np.zeros(3)); e.head = q; e.tail = q + np.array([0, .05, 0]); e.roll = 0; nm.append(e.name)
+        for z in range(a.P.nos): e = ar.edit_bones.new(NM[z] if z < len(NM) else f"pano{z}"); q = pos_.get(z, np.zeros(3)); e.head = q; e.tail = q + np.array([0, .05, 0]); e.roll = 0; nm.append(e.name)
         bpy.ops.object.mode_set(mode="OBJECT"); md = o.modifiers.new("ossos", "ARMATURE"); md.object = ao; G = [o.vertex_groups.new(name=x) for x in nm]; bb, ww = m.b.astype(int) - a.b0, np.asarray(m.w, float)
         for z in range(a.P.nos):
             for q in range(4):
@@ -112,6 +129,7 @@ def cinema(f, tf, saida, amostras=48, altura=1920, avisa=print):
             if not len(fa): continue
             q = m.copia(); q.n = nr; q.f = fa
         a = next((a for a in c.atores if mv and a.b0 <= m.b[0, 0] < a.b0 + a.P.nos), None); mr = None
+        if a is not None and a.P.boneco: pl = _boneco_mat(bpy, a.P, td, a.nome); e_ = _rosto(c, a, t, w, True); V_ = a.P.rosto(e_, w)[0]; q = q.copia(); bm, wm = m.b[:a.P.nr].astype(int), np.asarray(m.w, float)[:a.P.nr]; wm = wm / np.maximum(wm.sum(1, keepdims=True), 1e-6); V4 = np.c_[V_, np.ones(len(V_))]; v[:a.P.nr] = sum(wm[:, k:k + 1] * np.einsum("nij,nj->ni", B[bm[:, k], :3], V4) for k in range(4)); _malha(bpy, f"m{i}", q, mats, v, None, pl); continue
         if a is not None: r = os.path.join(td, a.nome + ".png"); _foto(a, _rosto(c, a, t, w)[1]()).save(r); mr = _rosto_mat(bpy, bpy.data.images.load(r), a.nome)
         _malha(bpy, f"m{i}", q, mats, v, mr)
     for x in c.fx.luz_em(w)[:12]:

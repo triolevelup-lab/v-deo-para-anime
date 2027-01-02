@@ -2,7 +2,7 @@
 from .base import *
 # materiais (o número vai para o desenho em glsl/mundo.glsl)
 MAT = dict(liso=0, tecido=1, pele=2, cabelo=3, metal=4, concreto=5, tijolo=6, reboco=7, asfalto=8, grama=9, terra=10, areia=11, rocha=12, madeira=13, vidro=14, telha=15, folha=16, imagem=17, azulejo=18, cristal=19, lava=20, agua=21, luz=22, neve=23,
-    miolo=24, janela=25, calcada=26, couro=27, borracha=28, pintura=29, boneco=30)
+    miolo=24, janela=25, calcada=26, couro=27, borracha=28, pintura=29, boneco=30, folhagem=31, capim=32, fachada=33)
 class Malha:
     """v posição, n normal, f triângulos, r coordenada da textura, c cor+aux (0-1), m material, g grupo (linha de contorno entre grupos), b ossos, w pesos."""
     def __init__(s, v, f, n=None, r=None, c=(.8, .8, .8), mat="liso", aux=0.0, g=1, osso=0, duro=False):
@@ -24,7 +24,7 @@ class Malha:
         if R is not None: R = np.asarray(R, "f4"); o.v = o.v @ R.T; o.n = o.n @ R.T
         o.v = (o.v + np.asarray(p, "f4")).astype("f4"); o.n = (o.n / np.maximum(np.linalg.norm(o.n, axis=1, keepdims=True), 1e-9)).astype("f4")
         if e[0] * e[1] * e[2] < 0: o.f = o.f[:, ::-1].copy()
-        if not ref: o.r = o.v.copy() if np.allclose(s.r[:5], s.v[:5]) else o.r
+        if not ref: q = (np.abs(s.r - s.v) < 1e-5).all(1); o.r = np.where(q[:, None], o.v, s.r).astype("f4")
         return o
     def pinta(s, c=None, mat=None, aux=None, g=None, osso=None):
         if c is not None: s.c[:, :3] = np.asarray(cor(c) if isinstance(c, str) else c, "f4")[..., :3]

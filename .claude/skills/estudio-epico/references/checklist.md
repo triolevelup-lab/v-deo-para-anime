@@ -46,6 +46,12 @@ Passe antes de mostrar qualquer coisa. Olhe a folha de quadros em tamanho cheio;
 34. Fundo mais claro e pálido que a frente.
 35. Aura e explosão não apagam o personagem.
 
+**E2. Lugar**
+- Cada plano tem frente, meio e fundo. Nenhum fundo é parede lisa ou céu vazio.
+- Dá para dizer quem vive ali: letreiro, janela, objeto, árvore certos para a história.
+- Alguma coisa do lugar se mexe: folha, capim, pano, nuvem, gente, luz.
+- Nenhum enfeite gruda na lente nem cresce na cabeça de alguém.
+
 **F. Som**
 36. A voz está sempre acima da música.
 37. Passos, tecido, golpes e pedaços têm som no lugar certo.

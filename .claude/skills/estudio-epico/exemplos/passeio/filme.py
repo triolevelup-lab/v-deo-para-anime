@@ -1,8 +1,8 @@
 """CAFÉ DA MANHÃ: cena leve e colorida, sem luta nenhuma."""
 from epico.filme import *
 f = Filme("Café da manhã", "vertical"); V = f.falas(None)
-DUDA = dict(nome="duda", corpo="crianca", pele="pele4", energia="#ffd24a", rosto=dict(olho="doce", cor_olho="#8a4a1e"), cabelo=dict(tipo="cachos", cor="#3a221a", ponta="#8a4a2a"), roupa=dict(tronco=dict(tipo="camiseta", cor="#ffd24a", cor2="#ff6a4a"), pernas=dict(tipo="short", cor="#3f8ad0"), pes=dict(tipo="tenis", cor="#ff6a4a", cor2="#ffffff")))
-TEO = dict(nome="teo", corpo="esguio", pele="pele2", energia="#63d6a0", rosto=dict(cor_olho="#3a8a5a"), cabelo=dict(tipo="curto", cor="#c8843a"), roupa=dict(tronco=dict(tipo="moletom", cor="#4ab08a", cor2="#ffffff"), pernas=dict(tipo="calca", cor="#3a3f5a"), pes=dict(tipo="tenis", cor="#ffffff", cor2="#4ab08a"), extras=["fones"]))
+DUDA = dict(nome="duda", molde="coque", altura=1.28, corpo="crianca", pele="pele4", energia="#ffd24a", cor_olho="#8a4a1e", cabelo=dict(cor="#3a221a", cor2="#8a4a2a"), roupa=dict(cima=dict(cor="#ffd24a"), extras=[dict(tipo="mochila", cor="#ff6a4a")]))
+TEO = dict(nome="teo", molde="elegante", altura=1.74, corpo="esguio", pele="pele2", energia="#63d6a0", cor_olho="#3a8a5a", cabelo=dict(cor="#c8843a"), roupa=dict(cima=dict(molde="rapaz", cor="#4ab08a"), baixo=dict(cor="#3a3f5a"), extras=["fones"]))
 c = f.cena("rua", "manha"); c.cidade(vazio=(-4, 4), lados=(1,)); c.predio((0, 12.4), larg=7.4, fundo=7, andares=2, estilo="loja", frente=180, cor_="#e8a04a"); c.placa("PADARIA", (0, 8.66, 3.05), 3.4, .7, 180, "#fff2d0", "#a8402a"); [c.arvore((x, 6.3), alt=4.2) for x in (-9, 9, -16)]; c.carro((-10, 2.6), 90, cor_="#e86a8a")
 d, t = c.ator(DUDA, (-9, -.5), olha=(9, -.5)), c.ator(TEO, (-9.2, .6), olha=(9, .6))
 a1 = c.fala(d, V[0], .3, olha=t, gesto="aponta"); a2 = c.fala(t, V[1], a1 + .2, olha=d); a3 = c.fala(d, V[2], a2 + .2, olha=t, gesto="comemora"); v = 1.25

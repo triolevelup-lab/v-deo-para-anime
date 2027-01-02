@@ -56,7 +56,7 @@ class Cams:
         """Acha sozinha um lugar com visão limpa do ator entre paredes e móveis (interiores, corredores, destroços) e fica ali acompanhando."""
         g = {}
         def acha(t0, t1):
-            T = np.linspace(t0, t1, 9); H = np.array([a.cabeca(t) for t in T]); P = np.array([a.peito(t) for t in T]); m = P[5]; an = a.giro(T[-1]); F = s.c.fis; lo, hi = getattr(F, "lo", np.zeros((0, 3))), getattr(F, "hi", np.zeros((0, 3))); k = np.all((lo < m + 7) & (hi > m - 7), 1) if len(lo) else np.zeros(0, bool); k[[d["i"] for d in F.portas]] = False; lo, hi = lo[k] - .06, hi[k] + .06; best = None; z0 = max(s.c.chao, min(a.pos(t)[2] for t in T)); z0 = max([h[2] for l, h in zip(lo, hi) if h[2] < m[2] and np.all(l[:2] < m[:2]) and np.all(h[:2] > m[:2])] + [s.c.chao]) 
+            T = np.linspace(t0, t1, 9); H = np.array([a.cabeca(t) for t in T]); P = np.array([a.peito(t) for t in T]); m = P[5]; an = a.giro(T[-1]); lo, hi = map(np.concatenate, zip(*[s.c.caixas(x_, True) for x_ in (t0, (t0 + t1) / 2, t1 - .05)])) if s.c.grv is not None else s.c.caixas(t0, True); k = np.all((lo < m + 7) & (hi > m - 7), 1) if len(lo) else np.zeros(0, bool); lo, hi = lo[k] - .06, hi[k] + .06; best = None; z0 = max(s.c.chao, min(a.pos(t)[2] for t in T)); z0 = max([h[2] for l, h in zip(lo, hi) if h[2] < m[2] and np.all(l[:2] < m[:2]) and np.all(h[:2] > m[:2])] + [s.c.chao]) 
             for dd in (1.0, .8, 1.25, .62, .45):
                 for da in range(0, 360, 20):
                     for zz in (1.5, .55, 2.1) if alt is None else (alt,):
@@ -64,7 +64,9 @@ class Cams:
                         if np.any(np.all((q > lo - .12) & (q < hi + .12), 1)): continue
                         v = 0
                         for p in (*H, *P): d = p - q; d = np.where(np.abs(d) < 1e-6, 1e-6, d); u0, u1 = (lo - q) / d, (hi - q) / d; en, sa = np.minimum(u0, u1).max(1), np.maximum(u0, u1).min(1); v += not np.any((en < sa) & (sa > 0) & (en < .93))
-                        n = v - 1.5 * sum(dist(h_, q) < .95 for h_ in P) - .012 * min(da, 360 - da) / 10 - abs(dd - 1) * 2.2 - (zz != 1.5) * .25
+                        fr = m - q; fr[2] = 0; lat = np.array([-fr[1], fr[0], 0]) / max(np.linalg.norm(fr), .1); w = 0
+                        for p in (m + [0, 0, -.7], m + [0, 0, -.35], m + lat * .6, m - lat * .6, m + lat * .6 + [0, 0, -.5], m - lat * .6 + [0, 0, -.5], m + lat * .9 + [0, 0, .5], m - lat * .9 + [0, 0, .5]): d = p - q; d = np.where(np.abs(d) < 1e-6, 1e-6, d); u0, u1 = (lo - q) / d, (hi - q) / d; en, sa = np.minimum(u0, u1).max(1), np.maximum(u0, u1).min(1); w += not np.any((en < sa) & (sa > 0) & (en < .60))
+                        n = v + w * 1.1 - 1.5 * sum(dist(h_, q) < .95 for h_ in P) - 1.7 * (1 - math.cos(x - an)) - abs(dd - 1) * 2.2 - (zz != 1.5) * .25
                         if best is None or n > best[0]: best = (n, q)
             return best[1] if best else m + [0, 2, .5]
         def f(t):

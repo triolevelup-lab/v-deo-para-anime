@@ -1,0 +1,52 @@
+"""Plantas que parecem desenho de anime: copas feitas de cartões de folha com sombra macia, capim, flores e arbustos. Tudo balança com o vento (o canal aux diz quanto)."""
+from .base import *
+from .malha import *
+def _q(n, g):
+    """n giros ao acaso (n,3,3)."""
+    q = g.normal(size=(n, 4)); q /= np.linalg.norm(q, axis=1, keepdims=True); w, x, y, z = q.T
+    return np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], 1).reshape(n, 3, 3)
+def copa(g, bolas, n=260, cor_="#4f9a3a", cor2="#a8cf4a", tam=.6, flex=.10, z0=None, miolo=True):
+    """Copa de árvore ou arbusto. bolas: [(centro, raio ou (rx,ry,rz))]. cor_ embaixo, cor2 onde o sol bate. O normal vem da bola inteira: a luz fica em massas, sem ruído."""
+    B = [(np.asarray(c, float), np.ones(3) * np.asarray(r, float)) for c, r in bolas]; p = np.array([r.prod() ** (2 / 3) for _, r in B]); k = g.choice(len(B), n, p=p / p.sum()); C = np.array([b[0] for b in B]); Ra = np.array([b[1] for b in B])
+    d = g.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); d[:, 2] = np.where(d[:, 2] < -.78, -d[:, 2], d[:, 2]); P = C[k] + d * Ra[k] * g.uniform(.72, 1.04, (n, 1)); ce = (C * p[:, None]).sum(0) / p.sum(); R = np.abs(C - ce).max(0) + Ra.max(0); geral = (P - ce) / R
+    N = d * .75 + geral * .6 + [0, 0, .28]; N /= np.linalg.norm(N, axis=1, keepdims=True); M = _q(n, g); s = tam * g.uniform(.65, 1.2, n); e1 = M[:, :, 0]; e2 = np.cross(N * .7 + M[:, :, 2] * .5, e1); e2 /= np.maximum(np.linalg.norm(e2, axis=1, keepdims=True), 1e-6)
+    V = np.stack([P + (a * e1 + b * e2) * s[:, None] / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1); se = g.integers(0, 97, n).astype(float); r = np.zeros((n, 4, 3)); r[:, :, 2] = se[:, None]; r[:, :, :2] = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    lo, hi = P[:, 2].min(), P[:, 2].max(); h = (P[:, 2] - lo) / max(hi - lo, .1); u = np.clip(.62 * h + .30 * d[:, 2] + g.normal(0, .12, n), 0, 1)[:, None]; co = np.array(cor(cor_)) * (1 - u) + np.array(cor(cor2)) * u; co = np.clip(co * g.uniform(.90, 1.10, (n, 1)), 0, 1)
+    f = (np.arange(n)[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])).reshape(-1, 3); m = Malha(V.reshape(-1, 3), f, np.repeat(N, 4, 0), r.reshape(-1, 3), mat="folhagem"); m.c[:, :3] = np.repeat(co, 4, 0); m.c[:, 3] = np.repeat(flex * (.35 + .65 * np.clip(np.linalg.norm(geral, axis=1), 0, 1)), 4)
+    if not miolo: return m
+    if miolo == "folha" or sum(cor(cor_)[:3]) >= 1.5: es = tuple(np.array(cor(cor_)) * (.86 if sum(cor(cor_)[:3]) >= 1.5 else .68)); return junta([m, copa(g, [(c, q * .66) for c, q in B], int(n * .55), es, es, tam * 1.5, flex, miolo=False)])   # copa clara: o miolo também é folha
+    es = np.array(cor(cor_)) * .58; L = [m]
+    for c, q in B: e = esfera(q * .66, c, 1, c=tuple(es), mat="capim", aux=flex * .3); e.r[:] = (0, 0, .5); L.append(e)
+    return junta(L)
+PALETA = dict(verde=[("#2f7a3c", "#8fc24a"), ("#3a8a44", "#a6cf52"), ("#2a7048", "#7ab85a"), ("#4a8a34", "#b8cf4c")], escura=[("#1f5a3a", "#5f9a48"), ("#28603a", "#78a848")], cerejeira=[("#d8709a", "#ffd0e2"), ("#e07fa4", "#ffdcea")], outono=[("#b0502a", "#f0a03c"), ("#c0392b", "#f07a3a"), ("#c88a2a", "#f6cf4c")], jacaranda=[("#6a4ac0", "#b8a0f4")], alien=[("#2a8a9a", "#7af0d8"), ("#7a3ab8", "#e88af0")])
+def arvore(i, g, alt=5.5, tipo="verde", forma=None, leve=1.0, partes=False):
+    """Árvore inteira, com tronco que se abre em galhos. tipo: verde, escura, cerejeira, outono, jacaranda, alien. forma: larga, alta, redonda. partes=True devolve (tronco, [galho...], [(centro, folhagem)...]) para a árvore que quebra."""
+    forma = forma or ("larga", "redonda", "alta", "redonda")[i % 4]; cb, ct = PALETA[tipo][i % len(PALETA[tipo])]; h = alt * (.40 if forma == "larga" else .34 if forma == "alta" else .38); r0 = .045 * alt ** .85; c = "#5a4232" if tipo != "cerejeira" else "#4a3634"; k = dict(c=c, mat="madeira", aux=.9); tx, ty = g.uniform(-.05, .05, 2) * alt
+    L = [loft([(0, 0, -.1), (0, 0, .08), (tx * .25, ty * .25, h * .4), (tx * .7, ty * .7, h * .8), (tx, ty, h * 1.08)], [r0 * 1.9, r0 * 1.3, r0 * .9, r0 * .78, r0 * .6], 9, **k)]; B = []; n = dict(larga=6, redonda=5, alta=5)[forma]; W = alt * dict(larga=.34, redonda=.25, alta=.17)[forma]; topo = alt * .97
+    for j in range(n):
+        a = j * 2.4 + g.uniform(-.4, .4); z = mix(h * 1.25, topo - W * .5, (j + .5) / n if forma == "alta" else g.uniform(.15, .62)); q = W * (g.uniform(.75, 1.1) if forma != "alta" else .55); p = np.array([tx + math.cos(a) * q, ty + math.sin(a) * q, z]); r = alt * (g.uniform(.15, .205) if forma != "alta" else .165); B.append((p, (r * 1.12, r * 1.12, r * .86))); m = np.array([tx, ty, h]); L.append(loft([m * [1, 1, .86], mix(m, p, .45) + [0, 0, -.04 * alt], mix(m, p, .92)], [r0 * .52, r0 * .36, r0 * .14], 6, **k))
+    B.append((np.array([tx, ty, topo - alt * .17]), alt * (.20 if forma != "alta" else .16))); tf = dict(tam=.115 * alt ** .9 + .06, flex=.012 * alt + .05)
+    if partes: return L[0], L[1:], [(c, copa(g, [(c, r)], int(70 + 9 * alt), cb, ct, miolo="folha", **tf)) for c, r in B]
+    L.append(copa(g, B, int((330 + 40 * alt) * leve), cb, ct, tam=.115 * alt ** .9 + .06, flex=.012 * alt + .05, miolo="folha" if leve > .7 else True)); return junta(L)
+def pinheiro(g, alt=7.0, neve=False, leve=1.0):
+    """Pinheiro em camadas de galho caído."""
+    L = [loft([(0, 0, -.1), (0, 0, alt * .5), (0, 0, alt * .96)], [.030 * alt, .018 * alt, .004 * alt], 7, c="#4a3626", mat="madeira", aux=.9)]; n = int((170 + 22 * alt) * leve); u = np.sort(g.random(n)) ** .8; cam = np.floor(u * 9) / 9; z = alt * (.16 + .80 * u); R = alt * .24 * (1 - u) ** .85 * (.72 + .5 * (1 - (u - cam) * 9)) + .05; a = g.uniform(0, 2 * PI, n); q = np.sqrt(g.uniform(.25, 1, n)); P = np.stack([np.cos(a) * R * q, np.sin(a) * R * q, z - .28 * R * q], 1); N = np.stack([np.cos(a), np.sin(a), np.full(n, .55)], 1); N /= np.linalg.norm(N, axis=1, keepdims=True); T = np.stack([np.cos(a), np.sin(a), np.full(n, -.55)], 1); T /= np.linalg.norm(T, axis=1, keepdims=True); S = np.stack([-np.sin(a), np.cos(a), g.uniform(-.25, .25, n)], 1); s = (.16 * alt ** .8) * (1.05 - .55 * u)[:, None]
+    V = np.stack([P + T * x * s + S * y * s * .8 for x, y in ((-.9, -.5), (.8, -.5), (.8, .5), (-.9, .5))], 1); r = np.zeros((n, 4, 3)); r[:, :, 2] = g.integers(0, 97, n)[:, None]; r[:, :, :2] = [(0, 0), (1, 0), (1, 1), (0, 1)]; k = np.clip(q * .6 + g.normal(.15, .15, n), 0, 1)[:, None]; co = np.array(cor("#1c4a38")) * (1 - k) + np.array(cor("#5a9a58" if not neve else "#eef6ff")) * k
+    m = Malha(V.reshape(-1, 3), (np.arange(n)[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])).reshape(-1, 3), np.repeat(N, 4, 0), r.reshape(-1, 3), mat="folhagem", aux=.03 * alt ** .5); m.c[:, :3] = np.repeat(co, 4, 0); e = cilindro(alt * .15, alt * .74, (0, 0, alt * .18), 8, r2=.02, c="#163a2c", mat="capim", aux=.0); e.r[:] = (0, 0, .4); return junta(L + [m, e])
+def arbusto(g, r=.6, tipo="verde", flor=None, n=70):
+    cb, ct = PALETA[tipo][int(g.integers(len(PALETA[tipo])))]; B = [((0, 0, r * .55), (r, r, r * .75))] + [((math.cos(a) * r * .7, math.sin(a) * r * .7, r * .4), r * .62) for a in g.uniform(0, 6.3, 3)]; L = [copa(g, B, n, cb, ct, tam=.34 * r + .10, flex=.05)]
+    if flor: L.append(copa(g, B, n // 4, flor, flor, tam=.16 * r + .05, flex=.05, miolo=False))
+    return junta(L)
+def capim(P, g, alt=.22, cor_="#4f8f3a", cor2="#b4d65a", folhas=5, abre=.10, flex=.05):
+    """Tufos nos pontos P (n,3). Cada folha é uma lâmina curva; o normal aponta para cima para a luz casar com o chão."""
+    P = np.asarray(P, float).reshape(-1, 3); n = len(P) * folhas; p = np.repeat(P, folhas, 0) + np.c_[g.uniform(-abre, abre, (n, 2)) * .6, np.zeros(n)]; a = g.uniform(0, 2 * PI, n); h = alt * g.uniform(.55, 1.25, n); w = .011 + .05 * h; l = np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1); t = np.stack([-np.sin(a), np.cos(a), np.zeros(n)], 1); cu = (h * g.uniform(.15, .6, n))[:, None]; z = np.array([0, 0, 1.0])
+    V = np.stack([p - l * w[:, None] / 2, p + l * w[:, None] / 2, p + l * w[:, None] * .36 + t * cu * .35 + z * h[:, None] * .6, p - l * w[:, None] * .36 + t * cu * .35 + z * h[:, None] * .6, p + t * cu + z * h[:, None]], 1); q = np.array([0, 0, .6, .6, 1.0]); r = np.zeros((n, 5, 3)); r[:, :, 2] = q; f = (np.arange(n)[:, None, None] * 5 + np.array([(0, 1, 2), (0, 2, 3), (3, 2, 4)])).reshape(-1, 3)
+    N = np.zeros((n, 5, 3)); N[:] = z; N += t[:, None] * .25; N /= np.linalg.norm(N, axis=2, keepdims=True); m = Malha(V.reshape(-1, 3), f, N.reshape(-1, 3), r.reshape(-1, 3), mat="capim"); k = g.uniform(0, 1, (n, 1, 1)) * .35 + q[None, :, None] * .65; co = np.array(cor(cor_)) * (1 - k) + np.array(cor(cor2)) * k; m.c[:, :3] = np.broadcast_to(co, (n, 5, 3)).reshape(-1, 3); m.c[:, 3] = (flex * (h / alt)[:, None] * q ** 1.6).reshape(-1); return m
+def flores(P, g, cores=("#ffffff", "#ffd23a", "#ff7a9a", "#b87aff"), alt=.24, r=.042):
+    """Flor de cinco pétalas com miolo."""
+    P = np.asarray(P, float).reshape(-1, 3); n = len(P); L = [capim(P, g, alt * .9, "#3f7a34", "#7ab04a", 3, .03, .04)]; V = []; C = []; z = P + np.c_[g.uniform(-.03, .03, (n, 2)), alt * g.uniform(.8, 1.15, n)]; a = np.arange(10) / 10 * 2 * PI; in_ = np.stack([np.cos(a), np.sin(a), np.zeros(10)], 1) * np.where(np.arange(10) % 2, .55, 1.25)[:, None]
+    M = np.stack([rz(x) @ rx(y) for x, y in zip(g.uniform(0, 6.3, n), g.uniform(-.7, .7, n))]); k = g.integers(0, len(cores), n); cs = np.array([cor(c) for c in cores])[k]; V = np.concatenate([z[:, None] + np.einsum("nij,kj->nki", M, in_ * r), z[:, None] + np.einsum("nij,j->ni", M, [0, 0, r * .25])[:, None]], 1); f = (np.arange(n)[:, None, None] * 11 + np.array([(10, j, (j + 1) % 10) for j in range(10)])).reshape(-1, 3); rr = np.zeros((n * 11, 3)); rr[:, 2] = .6
+    m = Malha(V.reshape(-1, 3), f, np.tile([0, 0, 1.0], (n * 11, 1)), rr, mat="capim", aux=.035); co = np.repeat(cs[:, None], 11, 1); co[:, 10] = np.where((np.abs(cs - np.array(cor("#ffd23a"))).sum(1) < .2)[:, None], np.array(cor("#a8601a")), np.array(cor("#ffc02a"))); m.c[:, :3] = co.reshape(-1, 3); L.append(m); return junta(L)
+def pontos(g, n, ate, de=0.0, dens=.5):
+    """n pontos no chão, mais juntos perto do centro (dens < 1)."""
+    r = de + (ate - de) * g.random(n) ** (1 / (1 + dens)); a = g.uniform(0, 2 * PI, n); return np.stack([r * np.cos(a), r * np.sin(a), np.zeros(n)], 1)

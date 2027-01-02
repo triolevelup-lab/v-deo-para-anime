@@ -3,12 +3,12 @@ from epico.filme import *
 f = Filme("A Fenda", "vertical", cores=dict(RAVI="#ffb52e", NINA="#ff7ac8", MORVO="#b98aff")); V = f.falas(None)
 
 # ---------- elenco
-RAVI = dict(nome="ravi", corpo="heroi", pele="pele3", energia="#ffb52e", rosto=dict(olho="heroi", cor_olho="#ff9a1e"), cabelo=dict(tipo="espetado", cor="#2a1c1a", ponta="#ff7a1e"),
-            roupa=dict(tronco=dict(tipo="jaqueta", cor="#1f6fd0", cor2="#f4f0e6", camisa="#f4f0e6"), pernas=dict(tipo="cargo", cor="#33384a"), pes=dict(tipo="bota", cor="#3a2a24", cor2="#ffb52e"), maos=dict(tipo="luva", cor="#1e1e26", meio=1), extras=["cinto", dict(tipo="cachecol", cor="#ff8a1e")]))
-NINA = dict(nome="nina", corpo="heroina", pele="pele1", energia="#ff6ad0", rosto=dict(olho="doce", cor_olho="#d0409a"), cabelo=dict(tipo="rabo", cor="#e8508c", ponta="#ffb0d8"),
-            roupa=dict(tronco=dict(tipo="moletom", cor="#f6f2f8", cor2="#ff6ad0"), pernas=dict(tipo="calca", cor="#2c2a44"), pes=dict(tipo="tenis", cor="#ff6ad0", cor2="#ffffff"), maos=dict(tipo="luva", cor="#2c2a44", meio=1)))
-MORVO = dict(nome="morvo", corpo="atleta", altura=2.12, pele="#9a8ac0", energia="#a03cff", rosto=dict(olho="severo", cor_olho="#ff2f6a", presas=1, brilha=1), cabelo=dict(tipo="longo", cor="#e9e4f6", ponta="#8a5ad8"),
-             roupa=dict(tronco=dict(tipo="casaco", cor="#1a1626", cor2="#8a2fd0", camisa="#2c1440", couro=1), pernas=dict(tipo="calca", cor="#15121e"), pes=dict(tipo="botona", cor="#1b1620", cor2="#8a2fd0"), maos=dict(tipo="luva", cor="#3a1a5a"), extras=[dict(tipo="ombreira", cor="#5a2a8a")]))
+RAVI = dict(nome="ravi", molde="rapaz", altura=1.76, corpo="heroi", pele="pele3", energia="#ffb52e", cor_olho="#ff9a1e", cabelo=dict(cor="#2a1c1a", cor2="#ff7a1e"),
+            roupa=dict(cima=dict(cor="#1f6fd0"), baixo=dict(cor="#33384a"), extras=["cinto", dict(tipo="cachecol", cor="#ff8a1e")]), pinta=[dict(tipo="faixas", onde="punho"), dict(tipo="emblema", forma="chama", cor="#ffcf3a")])
+NINA = dict(nome="nina", molde="chanel", altura=1.66, pele="pele1", energia="#ff6ad0", cor_olho="#d0409a", cabelo=dict(cor="#e8508c", cor2="#ffb0d8"),
+            roupa=dict(cima=dict(molde="rapaz", cor="#f6f2f8"), baixo=dict(molde="rapaz", cor="#2c2a44"), pes=dict(molde="rapaz", cor="#ff6ad0")), pinta=[dict(tipo="emblema", forma="estrela", cor="#ff6ad0"), dict(tipo="listra", onde="braco", cor="#ff6ad0")])
+MORVO = dict(nome="morvo", molde="elegante", altura=2.12, corpo="atleta", pele="#9a8ac0", energia="#a03cff", cor_olho="#ff2f6a", cabelo=dict(cor="#e9e4f6", cor2="#8a5ad8"),
+             roupa=dict(cima=dict(cor="#1a1626"), baixo=dict(cor="#15121e"), acess=dict(cor="#8a2fd0"), extras=[dict(tipo="capa", cor="#1a1226", cor2="#8a2fd0"), dict(tipo="ombreira", cor="#5a2a8a")]), pinta=[dict(tipo="tinta", cor="#ff2f6a"), dict(tipo="faixas", onde="antebraco", cor="#2c1440")])
 
 # ---------- 1. a rua: de um passeio até um prédio no chão
 c = f.cena("rua", "dia"); c.cidade(vazio=(-8.5, 20), lados=(1, -1))
@@ -34,7 +34,7 @@ c.explode(so + .12, (r.pos(so)[0], 9.3, 1.3), 1.7, cor_="laranja"); r.pula((-1.6
 m.anda((7.5, 1.2), lv, 1.0, "recuar"); m.vira(r, lv + 1.1); m.olha(r, lv); n.anda((2.6, -1.9), lv + .2, .9, "trote"); n.vira(m, lv + 1.2); n.base("luta", lv)
 # energia, e o prédio vem abaixo
 e = pz + .5; r.posa("carrega_lado", e, 1.25, .2, .1); c.fx.esfera(e, e + 1.25, lambda u: (r.osso("maoD", u) + r.osso("maoE", u)) / 2, .20, "laranja"); r.rosto("grito", e + 1.1); x = e + 1.25; r.posa("dispara_frente", x, 1.3, .07, .3); r.vira(m, e, .2)
-c.rajada_energia(r, lambda u: m.peito(x) + [2.6, 9.5, 2.2] if u > x + .18 else m.peito(u), x, x + 1.15, "laranja", .62); m.rosto("dor", x + .1); m.arremessado((6.5, 22, 6), x + .16, grav=.4, ate=.5); c.atravessa(m, x + .1, x + .7, .9); c.explode(x + .75, (11.5, 9.5, 2.5), 3.0); c.derruba(B, x + .95, (0, -1, 0)); fim = x + 6.4
+c.rajada_energia(r, lambda u: m.peito(x) + [2.6, 9.5, 2.2] if u > x + .18 else m.peito(u), x, x + 1.15, "laranja", .62); m.rosto("dor", x + .1); m.arremessado((6.5, 22, 6), x + .16, grav=.4, ate=.5); c.atravessa(m, x + .1, x + 1.5, .9); c.explode(x + .75, (11.5, 9.5, 2.5), 3.0); c.derruba(B, x + .95, (0, -1, 0)); fim = x + 6.4
 # câmeras
 lado = c.cam.segue(r, tras=-2.6, lado=-1.1, alto=1.45)
 c.plano(c.cam.junto([r, n], 24), ate=a1 - .5); c.plano(c.cam.meio(r, 28), ate=ab + .22)
@@ -55,7 +55,7 @@ R.golpe("direto", M, z + .05, 7, avanca=False, reage=None); M.golpe("direto", R,
 y = z + .75; [R.golpe(g_, M, y + .24 * i, 4, reage=None, esq=bool(i % 2)) for i, g_ in enumerate(("direto", "jab", "gancho"))]; M.rosto("dor", y)
 q = d.fala(R, V[8], y + .85, olha=M); w = q + .30; R.golpe("martelo", M, w, 10, reage=None); pc = M.arremessado((1.5, 0, -30), w + .01, grav=1.0); pi_ = w + .19; d.cratera(pi_, (1.2, 0, 0), 4.5, 1.2); d.fx.explosao(pi_, (1.2, 0, .4), 2.6, "roxo"); d.fx.onda(pi_, (1.2, 0, 0), 18, 1.5); R.voa((-2.2, -.6, 0), pi_ + .9, 1.0, chega="confiante")
 d.plano(d.cam.fixa((-.5, -19, 3.4), (0, 0, 7.4), 64), ate=.95); d.plano(d.cam.segue(R, tras=3.0, lado=1.1, alto=.9), ate=z - .12); d.plano(d.cam.fixa((0, -6.4, 5.7), (0, 0, 6.5), 54), ate=y - .2, lento=(z, z + .22, .2))
-d.plano(d.cam.orbita(lambda u: (R.peito(u) + M.peito(u)) / 2, 3.7, 200, 150, .5, 50), ate=y + .75); d.plano(d.cam.rosto(R, 62), ate=q + .05); d.plano(d.cam.fixa((-2.6, -5.6, 3.4), lambda u: M.peito(min(u, pi_)), 60), ate=pi_ + .9, lento=(w - .06, w + .09, .15)); d.plano(d.cam.fixa((-7.5, -12.5, 2.6), (0, 0, 2.6), 54), ate=pi_ + 2.3)
+d.plano(d.cam.orbita(lambda u: (R.peito(u) + M.peito(u)) / 2, 3.7, 200, 150, .5, 50), ate=y + .75); d.plano(d.cam.rosto(R, 38), ate=q + .05); d.plano(d.cam.fixa((-2.6, -5.6, 3.4), lambda u: M.peito(min(u, pi_)), 60), ate=pi_ + .9, lento=(w - .06, w + .09, .15)); d.plano(d.cam.fixa((-7.5, -12.5, 2.6), (0, 0, 2.6), 54), ate=pi_ + 2.3)
 
 # ---------- 3. fim de tarde
 s = f.cena("fim de tarde", "tarde"); s.campo(); r3, n3 = s.ator(RAVI, (-.6, 0), olha=(-.6, 9)), s.ator(NINA, (.6, 0), olha=(.6, 9)); u1 = s.fala(n3, V[9], .35, olha=r3, gesto="comemora"); u2 = s.fala(r3, V[10], u1 + .25, olha=n3); u3 = u2 + 1.5; n3.rosto("riso", u2 + .1); n3.posa("da_ombros", u2 + .2, 1.0, partes=None) if 0 else None; r3.rosto("vergonha", u2 + .35)

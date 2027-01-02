@@ -4,8 +4,7 @@ from epico import clipes as CL
 from epico.camera import Cam
 f = Filme("Titã", "vertical", cores=dict(KAEN="#5be7ff"))
 # ---------- elenco: armadura, espadas, moto, drones e robôs foram modelados no Sculta
-KAEN = dict(nome="kaen", altura=1.80, corpo="atleta", pele="pele4", energia="#5be7ff", rosto=dict(olho="heroi", cor_olho="#4fd2ff"), cabelo=dict(tipo="espetado", cor="#f2f0ea", ponta="#8fe6ff"),
-            roupa=dict(tronco=dict(tipo="colante", cor="#23242e"), pernas=dict(tipo="colante", cor="#23242e"), pes=dict(tipo="bota", cor="#2b2d38")), armadura=dict(modelo="armadura_falcao", cor="#2a4a8f", cor2="#c9d0de", cor3="#e6b13a", luz="#5be7ff"))
+KAEN = dict(nome="kaen", molde="rapaz", altura=1.80, corpo="atleta", pele="pele4", energia="#5be7ff", cor_olho="#4fd2ff", cabelo=dict(cor="#f2f0ea", cor2="#8fe6ff"), roupa=dict(cima=dict(molde="elegante", cor="#23242e"), baixo=dict(cor="#23242e"), acess=dict(sem=True)), armadura=dict(modelo="armadura_falcao", cor="#2a4a8f", cor2="#c9d0de", cor3="#e6b13a", luz="#5be7ff"))
 TITA = dict(nome="titã", altura=12.5, energia="#3fe9ff", modelo=dict(modelo="robo_tita", cor="#c62f2a", cor2="#e9ebf2", cor3="#f0b429", luz="#3fe9ff"))
 VULTO = dict(nome="vulto", altura=13.2, energia="#c04cff", modelo=dict(modelo="robo_tita", cor="#2c2440", cor2="#59506e", cor3="#8f3fd6", luz="#ff3b5c", cor_mao="#201c2c"))
 ROXO = dict(c1="#2c2440", c3="#8f3fd6", luz="#ff3b5c")

@@ -16,6 +16,8 @@
 | "O Sculta recusou o modelo" | leia a linha citada; erro comum é lista vazia em `add`, ou chamar de x uma variável de laço usada também como eixo |
 | não baixa o Sculta | libere registry.npmjs.org e instale o Node. Sem ele, os modelos prontos continuam funcionando |
 | preparo lento | menos prédios de verdade, `interior=False` nos que só aparecem por fora, `tam=1.6` (pedaços maiores), figurantes com `detalhe=.45` |
+| "não tenho o molde" | o nome está errado (`$E molde` lista) ou o `.vrm` foi importado em outro filme: copie a pasta `moldes/` |
+| rua pesada ou cheia demais | `c.cidade(..., vida=.5, carros=False)`; no fundo de uma luta, `vida=.7` já basta |
 | render lento | prévia para aprovar, `--media` (720x1280) se a pressa for grande, `--de` e `--ate` para um pedaço |
 | render parou | rode de novo: continua |
 
@@ -46,6 +48,9 @@ Pose nova: `a.posa` aceita `pose("parado"...)`; veja os nomes dos campos no topo
 Se mudar o motor, trabalhe numa cópia dele no diretório da pessoa, teste com `exemplos/passeio` e conte a ela.
 
 ## Origem do material
-Motor, personagens, músicas e efeitos: feitos para esta skill. Gravações em `sons/` são CC0 (`sons/creditos.json`). Fontes: licenças livres em `fontes/`.
+Motor, cenários, músicas e efeitos: feitos para esta skill.
+**Personagens** (`motor/elenco/`): vêm dos modelos de exemplo do VRoid Studio, publicados pela pixiv em domínio público (CC0), com roupa, cor, acessório e movimento refeitos aqui. Modelo `.vrm` de outra pessoa segue a licença dela.
+**Estudo de cenário e luz:** o jogo de código aberto Bloodshot (github.com/anomalyco/bloodshot, licença MIT) serviu de aula; nenhum código ou arte dele está aqui.
+Gravações em `sons/` são CC0 (`sons/creditos.json`). Fontes: licenças livres em `fontes/`.
 **Movimentos** (`motor/epico/movimentos.npz`): adaptados da base de captura da Carnegie Mellon, livre para pesquisa e para ir dentro de produto vendido. Crédito pedido por ela: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Versão BVH de Bruce Hahne. Só não se pode vender os dados em si, nem convertidos.
 **Sculta** (github.com/wrong-nebula/sculta): programa livre, licença MIT, baixado do npm pelo `preparar`. Os modelos em `motor/modelos/` foram feitos para esta skill.

@@ -2,6 +2,7 @@
 from .base import *
 from .malha import *
 from .fisica import Mundo
+from . import detalhe as DE, natureza as NA
 JANELA = dict(tijolo=(1.25, 1.45, .85), reboco=(1.2, 1.35, .9), concreto=(1.7, 1.5, .8), vidro=(2.3, 2.3, .28), casa=(1.3, 1.2, .95), loja=(1.3, 1.45, .85), pedra=(.9, 1.6, .9), futuro=(2.2, 1.1, 1.0), barraco=(.9, .9, 1.0))
 def _prisma_hull(pol, e, O, R):
     """Cantos, planos e volume de um prisma convexo."""
@@ -41,15 +42,16 @@ def _porta(o, M, N, U, c, estilo, fr):
     V = np.array([[x, y, z] for x in (-.61, .61) for y in (-.035, .035) for z in (-1.1, 1.1)]); i = o.malha(junta(L), M, "madeira", R=R, pts=V)
     b = junta([caixa((.11, .30, 2.36), (x, 0, .07), .015, c=fr, mat=mt) for x in (-.70, .70)] + [caixa((1.51, .30, .12), (0, 0, 1.19), .015, c=fr, mat=mt)]); o.malha(b, np.array(M) - N * .02, "madeira", R=R, fantasma=True)
     o.F.portas.append(dict(i=i, dob=o.w(np.array(M) - np.array(U) * .61), c=o.w(M), n=o.R @ N, u=o.R @ np.array(U, float), e=o.e)); return i
-def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tijolo", cor_=None, pe=3.0, cor2=None, interior=True, focos=(), sem=0, tam=1.1, resist=2.0, det=1.0, terreo=True, telhado=True, cam=()):
+def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tijolo", cor_=None, pe=3.0, cor2=None, interior=True, focos=(), sem=0, tam=1.1, resist=2.0, det=1.0, terreo=True, telhado=True, cam=(), atl=None, letreiro=None, luz=0.0, vida=True):
     """frente: ângulo em graus; 0 = porta virada para +Y. focos: [(ponto, raio)] onde vai quebrar miúdo. Devolve o número da construção."""
-    e = F.nova(f"predio{F.nest}", resist=resist); o = Obra(F, p, math.radians(frente), focos, sem, det); g = rng("predio", sem); cp = dict(tijolo="#a5543c", reboco="#d9b36a", concreto="#a9a8a4", vidro="#8fa3b5", casa="#e6d3a8", loja="#b8604a", pedra="#8d877c", futuro="#dfe4ea", barraco="#b5643f"); cw = cor_ or cp[estilo]; c2 = cor2 or ("#e8e2d4" if estilo in ("tijolo", "loja", "casa") else "#6c7078"); o.esq = "#e9e6de" if estilo in ("tijolo", "casa", "loja") else "#2c3038"; mt = dict(tijolo="tijolo", loja="tijolo", reboco="reboco", concreto="concreto", vidro="concreto", casa="reboco", pedra="rocha", futuro="liso", barraco="tijolo")[estilo]; tp = "tijolo" if mt in ("tijolo", "reboco") else "concreto"
+    e = F.nova(f"predio{F.nest}", resist=resist); o = Obra(F, p, math.radians(frente), focos, sem, det); g = rng("predio", sem); cp = dict(tijolo="#b0604a", reboco="#ecc98a", concreto="#bdbcb6", vidro="#8fa3b5", casa="#e6d3a8", loja="#b8604a", pedra="#8d877c", futuro="#dfe4ea", barraco="#b5643f"); cw = cor_ or cp[estilo]; c2 = cor2 or ("#e8e2d4" if estilo in ("tijolo", "loja", "casa") else "#6c7078"); o.esq = "#e9e6de" if estilo in ("tijolo", "casa", "loja") else "#2c3038"; mt = dict(tijolo="tijolo", loja="tijolo", reboco="reboco", concreto="concreto", vidro="concreto", casa="reboco", pedra="rocha", futuro="liso", barraco="tijolo")[estilo]; tp = "tijolo" if mt in ("tijolo", "reboco") else "concreto"
     ext = dict(c=cw, mat=mt, aux=float(g.uniform(.0, .25))); it = [dict(c=c, mat="reboco", aux=.0) for c in ("#e7dfcf", "#cfdcd6", "#e6cdb4", "#d4d3e0")]; mi = dict(c="#9a5a44" if tp == "tijolo" else "#9b968d", mat="miolo"); ladr = dict(c="#9b968d", mat="miolo"); pisos = [dict(c="#8a5c3a", mat="madeira"), dict(c="#d9d4c8", mat="azulejo", aux=.8), dict(c="#8f7b66", mat="madeira", aux=.7)]; teto = dict(c="#e9e6de", mat="liso"); esp = .2; jw, jh, jp = JANELA[estilo]; X, Y = larg, fundo; fl = dict(c="#a8a49b", mat="concreto")
     def perto(q, r=3.0): return any(np.linalg.norm(o.w(q) - c) < r + rr for c, rr in o.focos)
-    o.bloco((X + .3, Y + .3, .10), (0, 0, .0), c="#8c8a85", mat="concreto", fixa=True) if terreo else None
+    o.bloco((X + .3, Y + .3, .10), (0, 0, .0), c="#8c8a85", mat="concreto", fixa=True) if terreo else None; o.bloco((X - .44, Y - .44, .012), (0, 0, .052), **(dict(c="#b98a5e", mat="madeira") if estilo == "casa" else dict(c="#dcd3c2", mat="azulejo", aux=.7)), fixa=True) if terreo and interior and estilo != "barraco" else None
     for k in range(andares):
         z0, z1 = k * pe, (k + 1) * pe; h = pe - .22; zi = z0 if k else 0.0; lojas = k == 0 and terreo and estilo in ("loja", "tijolo", "reboco", "concreto", "vidro"); ip = it[(k + sem) % 4]
         # paredes de fora: 0 frente (+Y), 1 fundo, 2 direita, 3 esquerda
+        if k == 0: VF = []; lojas0 = lojas
         for f, (O, U, L) in enumerate((((X / 2, Y / 2 - esp, zi), (-1, 0, 0), X), ((-X / 2, -Y / 2 + esp, zi), (1, 0, 0), X), ((X / 2 - esp, -Y / 2 + esp, zi), (0, 1, 0), Y - 2 * esp), ((-X / 2 + esp, Y / 2 - esp, zi), (0, -1, 0), Y - 2 * esp))):
             n = max(1, int(L // (jw + 1.15 if estilo != "vidro" else jw + .35))); pas = L / n; B = []
             for i in range(n):
@@ -57,6 +59,7 @@ def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tij
                 if f == 0 and k == 0 and terreo and i == n // 2: B.append((x - .65, .0, x + .65, 2.25, "porta"))
                 elif f == 0 and lojas: w = min(pas - .5, 2.6); B.append((x - w / 2, .55, x + w / 2, 2.35, "j"))
                 elif f < 2 or estilo == "vidro" or (i % 2 == 0): B.append((x - jw / 2, jp, x + jw / 2, min(h - .25, jp + jh), "j"))
+            VF += [(k, O[0] - (b[0] + b[2]) / 2, zi + b[1], zi + b[3], b[2] - b[0]) for b in B if b[4] == "j"] if f == 0 else []
             N = np.cross(U, (0, 0, 1.0)); o.painel(O, U, (0, 0, 1), L, h, esp, ext, ip, mi, tp, tam, [b[:4] for b in B], fixa=k == 0)
             for a0, b0, a1, b1, tipo in B:
                 q = np.array(O, float) + np.array(U) * a0 + np.array([0, 0, b0]) + N * esp * .55
@@ -84,7 +87,12 @@ def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tij
                 return [(z_, 0, z_ + 1.0, 2.1) for z_ in sorted(V_ + [z_ for z_ in pad if not any(abs(z_ - y_) < 1.2 for y_ in V_)])]
             dv = dict(c=ip["c"], mat="reboco"); ym = Y * .08; o.painel((-X / 2 + esp, ym, zi), (1, 0, 0), (0, 0, 1), X - 2 * esp, h, .12, dv, it[(k + sem + 1) % 4], mi, "tijolo", tam, vaos((-X / 2 + esp, X - 2 * esp), (X * .22, X * .70), 1, ym), fixa=k == 0)
             if X > 8: xm = X * (.06 if k % 2 else -.10); o.painel((xm, -Y / 2 + esp, zi), (0, 1, 0), (0, 0, 1), ym + Y / 2 - esp - .12, h, .12, dv, dv, mi, "tijolo", tam, vaos((-Y / 2 + esp, ym + Y / 2 - esp - .12), (.9,), 0, xm), fixa=k == 0)
-            moveis(F, o, (-X / 2 + .4, ym + .1, X / 2 - .4, Y / 2 - .4), zi + .01, g, k, anda_); moveis(F, o, (-X / 2 + .4, -Y / 2 + .4, X / 2 - .4, ym - .3), zi + .01, g, k + 1, anda_)
+            fr_ = Y / 2 - (1.15 if lojas and vida else .4); moveis(F, o, (-X / 2 + .4, ym + .3, X / 2 - .4, fr_), zi + .01, g, k, anda_, lojas, luz); moveis(F, o, (-X / 2 + .4, -Y / 2 + .4, X / 2 - .4, ym - .3), zi + .01, g, k + 1, anda_, False, luz)
+            if vida:
+                vx = [v_[0] + .5 - X / 2 + esp for v_ in vaos((-X / 2 + esp, X - 2 * esp), (X * .22, X * .70), 1, ym)]; liv = [x_ for x_ in np.arange(-X / 2 + 1.0, X / 2 - .8, 1.25) if all(abs(x_ - q_) > 1.1 for q_ in vx)]
+                _paredes(o, g, atl, zi, h, [((x_, ym), 0, 1.0) for x_ in liv[int(g.integers(2))::2]] + [((x_, ym - .12), 180, 1.0) for x_ in liv[int(g.integers(2))::2]], luz)
+                for yl, tl in (((ym + Y / 2) / 2, .46), ((ym - Y / 2) / 2, .46)):
+                    for xl in np.linspace(-X / 4, X / 4, 2): o.malha(junta([cilindro(.05, .05, (0, 0, -.05), 10, c="#e8e4da"), cilindro(.24, .09, (0, 0, -.14), 18, r2=.16, c="#fff0d2", mat="luz", aux=.10 if luz > .3 else .03)]), (xl, yl, z1 - .22), "vidro", some=True, fantasma=True)
         if estilo in ("tijolo", "loja", "reboco", "vidro") and (k == 0 or topo):
             for s_, L, ax in ((1, X, 0), (-1, X, 0), (1, Y, 1), (-1, Y, 1)):
                 m = max(2, int(L / 2.2))
@@ -103,26 +111,77 @@ def predio(F, p=(0, 0), larg=11.0, fundo=8.5, andares=4, frente=0.0, estilo="tij
                 for a, b in ((pol[1], pol[2]), (pol[2], pol[0])):
                     if c is not None: d = b - a; c = corta2(c, a, np.array([d[1], -d[0]]))
                 if c is not None and abs(area2(c)) > .01: c = c if area2(c) > 0 else c[::-1]; Hh, eq, vo = _prisma_hull(c, esp, Ow, R); F.peca(prisma(c, esp, ext, ext, mi, Ow, R), tp, pts=Hh, planos=eq, vol=vo, est=e)
+    if vida: _vida(o, g, X, Y, andares, pe, estilo, VF, lojas0, c2, atl, letreiro, luz, xp if terreo else 0)
     return e
-def moveis(F, o, ret, z, g, k, cam=()):
-    """Mobília de um cômodo: cada móvel é um objeto solto."""
-    x0, y0, x1, y1 = ret; W, D = x1 - x0, y1 - y0; e0 = o.e; prof = D > 2.2
+def _vida(o, g, X, Y, andares, pe, estilo, VF, lojas, c2, atl, letreiro, luz, xp):
+    """Toldos, letreiro, ar-condicionado, varandas, cano e luminária: cada um é um pedaço preso na parede, e cai junto com ela."""
+    y = Y / 2; alt = [v for v in VF if v[0] > 0]; baixo = [v for v in VF if v[0] == 0]; cx_ = lambda l, a, b, z0, z1: np.array([[q, p, z] for q in (-l / 2, l / 2) for p in (a, b) for z in (z0, z1)]); R1 = lambda m, p, pts, tipo="metal", **k: o.malha(m, p, tipo, pts=pts, **k); n = int(g.integers(16)); fu = DE.LOJAS[n][2]
+    if lojas and baixo:
+        for _, x, z0, z1, w in baixo: R1(DE.toldo(w + .3, .95, fu, "#f6efe2" if fu not in ("#f4f7f5", "#f6dfe6", "#f1ece2") else "#7a9a8a"), (x, y, z1 + .30), cx_(w + .3, .0, .95, -.45, .02), "madeira")
+        if atl is not None and letreiro is not False:
+            L = min(3.4, X - 1.0); a = L / 4; R1(DE.letreiro(n, atl if letreiro is None else letreiro, L, luz, "#2c3038") if letreiro is None else junta([caixa((L + .08, .12, a + .08), (0, .06, 0), .015, c="#2a2c32"), DE._quad(L, a, letreiro, 0, 0, 1, 1, luz, .125)]), (xp, y + .19, 2.52 + a / 2), cx_(L, -.19, .13, -a / 2, a / 2)); alt = [v for v in alt if not (v[0] == 1 and abs(v[1] - xp) < L / 2 + .75)]; [R1(DE.lampada(luz), (xp + s_ * .95, y, 2.18), cx_(.16, 0, .22, -.12, .12), "vidro", some=True) for s_ in (-1, 1)]
+    if estilo in ("vidro", "futuro"): return
+    if lojas:   # vitrine arrumada, com luz no teto
+        for _, x, z0, z1, w in baixo:
+            e0 = o.e; o.e = o.F.nova("vitrine", solta=True); m = DE.Montagem(); m.cx((w - .3, .34, .05), (0, 0, .42), "#c89a64", "madeira"); m.cx((w - .3, .24, .05), (0, -.08, .80), "#c89a64", "madeira"); [m.cx((.06, .3, .8), (s_ * (w / 2 - .22), -.02, .4), "#8a5c3a", "madeira") for s_ in (-1, 1)]; [m.cx((.15, .15, h_), (q_, .02, z_ + h_ / 2), [fu, "#f2c14e", "#e8e4da", "#4a8ab0", "#d8607a", "#6aa86a"][int(g.integers(6))]) for z_ in (.445, .825) for q_ in np.arange(-w / 2 + .36, w / 2 - .3, .24) for h_ in (float(g.uniform(.12, .27)),)]; o.malha(m.malha(), (x, y - .62, .06), "movel"); o.e = e0
+            o.malha(caixa((w * .7, .12, .05), c="#fff0d0", mat="luz", aux=.30), (x, y - .9, pe - .26), "vidro", some=True, fantasma=True)
+    xs = sorted({round(v[1], 2) for v in alt}); var = set(xs[int(g.integers(2))::3]) if estilo in ("reboco", "casa", "concreto") and len(xs) > 2 else set()
+    for k, x, z0, z1, w in alt:
+        if round(x, 2) in var:
+            z = k * pe + .02; l = w + .9; m = DE.Montagem(); m.cx((l, .05, .05), (0, .87, 1.0), "#3a4048", "metal", .5); m.cx((l, .03, .03), (0, .87, .12), "#3a4048", "metal", .5); [m.cx((.022, .022, .86), (-l / 2 + .03 + (l - .06) * i / 15, .87, .56), "#3a4048", "metal", .5) for i in range(16)]; [(m.cx((.04, .88, .04), (s_ * (l / 2 - .02), .44, 1.0), "#3a4048", "metal", .5), [m.cx((.022, .022, .86), (s_ * (l / 2 - .02), q, .56), "#3a4048", "metal", .5) for q in (.2, .42, .65)]) for s_ in (-1, 1)]
+            o.bloco((l, .92, .14), (x, y + .455, z), "concreto", c=c2, mat="concreto"); R1(m.malha(), (x, y, z + .05), cx_(l, .0, .9, .02, 1.02))
+            if g.random() < .55: R1(DE.vaso(g, .17, "verde", [None, "#ff8aa8", "#ffd24a"][int(g.integers(3))]), (x + (l * .33) * (1 if g.random() < .5 else -1), y + .55, z + .07), cx_(.34, -.17, .17, 0, .5), "planta")
+        elif g.random() < .26: R1(DE.ar_cond(), (x, y, z0 - .50), cx_(.84, 0, .38, -.3, .3))
+        elif g.random() < .22: R1(DE.jardineira(g, w * .9), (x, y, z0 - .02), cx_(w * .9, 0, .34, -.16, .12), "madeira")
+    q = (X / 2 - .14) * (1 if n % 2 else -1)
+    for k in range(andares): R1(cilindro(.055, pe - .03, (0, .07, .02), 7, c="#7d8288", mat="metal", aux=.7), (q, y, k * pe), cx_(.11, 0, .13, .02, pe - .02))
+def moveis(F, o, ret, z, g, k, cam=(), loja=False, luz=0.0):
+    """Mobília de um cômodo: cada móvel é um objeto solto, feito de pedaços que voam separados. loja=True: balcão, gôndolas, geladeira e mesinhas."""
+    x0, y0, x1, y1 = ret; W, D = x1 - x0, y1 - y0; e0 = o.e; prof = D > 2.2; md = dict(mat="madeira"); te = dict(mat="tecido")
     def mv(ms, p, a=0.0, tipo="movel"):
         V = np.concatenate([m.v for m in ms]) @ rz(a).T + np.asarray(p, float); lo, hi = V[:, :2].min(0) - .34, V[:, :2].max(0) + .34
         if len(cam) and np.any(np.all((cam > lo) & (cam < hi), 1)): return False   # alguém vai passar por aqui
         o.e = F.nova("movel", solta=True); R = rz(a)
         for m in ms: o.malha(m, p, tipo, R=R)
         o.e = e0; return True
-    cs = ["#b5533c", "#3d6a8a", "#5a7a4a", "#8a5a8f", "#c9963f"]; c = cs[int(g.integers(5))]; x = x0 + .3
+    cs = ["#c05a42", "#3f78a8", "#5f8f7a", "#9a6aa0", "#d9a445"]; ma = ["#9a6a42", "#b8804c", "#7a5236"][int(g.integers(3))]; c = cs[int(g.integers(5))]; ps = ["#e0503a", "#f2c14e", "#e8e4da", "#4a8ab0", "#d8607a", "#6aa86a", "#f29a4a"]; x = x0 + .3; uq = -1
+    def fila(l, y, z_, h0, h1, cores=ps, pas=.15, f=.16):
+        M = DE.Montagem(); [M.cx((pas * float(g.uniform(.62, .9)), f, h_), (q_, y, z_ + h_ / 2), cores[int(g.integers(len(cores)))]) for q_ in np.arange(-l / 2 + pas * .6, l / 2 - pas * .4, pas) for h_ in (float(g.uniform(h0, h1)),)]; return M.malha()
+    def movel(t, l, f, h, c_=None):   # mesa ou balcão de quatro pés numa peça só
+        M = DE.Montagem(); M.cx((l, f, .05), (0, 0, h - .025), c_ or ma, "madeira"); M.cx((l - .12, f - .12, .07), (0, 0, h - .085), "#6a4630", "madeira"); [M.cx((.06, .06, h - .05), (sx * (l / 2 - .05), sy * (f / 2 - .05), (h - .05) / 2), "#6a4630", "madeira") for sx in (-1, 1) for sy in (-1, 1)]; return M.malha()
+    def cadeira_(c_): M = DE.Montagem(); M.cx((.43, .43, .06), (0, 0, .46), c_, "tecido"); M.cx((.43, .05, .44), (0, -.20, .76), c_, "tecido"); [M.cx((.035, .035, .44), (a * .18, b * .18, .22), "#33363c", "metal", .5) for a in (-1, 1) for b in (-1, 1)]; return M.malha()
     while x < x1 - 1.6:
-        q = int(g.integers(6)); yb = y0 + .45 if g.random() < .5 else y1 - .45; a = 0.0 if yb < (y0 + y1) / 2 else PI
-        if q == 0 and prof: mv([caixa((1.9, .85, .42), (0, 0, .22), .07, c=c, mat="tecido"), caixa((1.9, .25, .5), (0, -.34, .62), .07, c=c, mat="tecido")], (x + 1.0, yb, z), a); x += 2.3
-        elif q == 1: pode = mv([caixa((1.3, .65, .05), (0, 0, .73), c="#8a5c3a", mat="madeira"), *[caixa((.06, .06, .7), (sx * .58, sy * .26, .35), c="#5a3a24", mat="madeira") for sx in (-1, 1) for sy in (-1, 1)]], (x + .75, yb + (.25 if a == 0 else -.25), z), a); pode and mv([caixa((.52, .05, .33), (0, 0, .2), .01, c="#1d2026", mat="liso")], (x + .75, yb + (.2 if a == 0 else -.2), z + .77), a); mv([caixa((.45, .45, .06), (0, 0, .46), .02, c=c, mat="tecido"), caixa((.45, .06, .5), (0, -.2, .75), .02, c=c, mat="tecido"), cilindro(.03, .44, seg=6, c="#333", mat="metal")], (x + .75, yb + (1.0 if a == 0 else -1.0), z), a + PI); x += 1.7
-        elif q == 2: mv([caixa((1.0, .36, 1.9), (0, 0, .95), c="#7a5236", mat="madeira"), *[caixa((.9, .1, .26), (0, .15, .4 + i * .45), c=cs[(i + k) % 5], mat="liso") for i in range(4)]], (x + .55, yb - (.2 if a == 0 else -.2), z), a); x += 1.4
-        elif q == 3: pode = mv([cilindro(.22, .4, r2=.28, c="#b0603c", mat="terra")], (x + .4, yb, z)); pode and mv([esfera((.42, .42, .55), (0, 0, .95), 2, c="#3f8a45", mat="folha"), cilindro(.03, .5, (0, 0, .35), 6, c="#5a4028", mat="madeira")], (x + .4, yb, z + .03), tipo="planta"); x += 1.0
-        elif q == 4 and prof: mv([caixa((1.5, 2.0, .35), (0, 0, .2), .05, c="#6a4a34", mat="madeira"), caixa((1.46, 1.95, .22), (0, 0, .48), .08, c="#e8e6f0", mat="tecido"), caixa((1.3, .4, .14), (0, -.7, .66), .06, c=c, mat="tecido")], (x + .9, yb + (.7 if a == 0 else -.7), z), a); x += 2.0
-        else: mv([caixa((.55, .5, .95), (0, 0, .48), .03, c="#dfe3e6", mat="liso")], (x + .4, yb, z), a); x += .9
-        x += float(g.uniform(.2, .9))
+        q = int(g.integers(5 if loja else 7)); q = (q + 1) % (5 if loja else 7) if q == uq else q; uq = q; fr = g.random() < .5; yb = y0 + .45 if fr else y1 - .45; a = 0.0 if yb < (y0 + y1) / 2 else PI; d = 1 if a == 0 else -1
+        if loja:
+            if q in (0, 1):   # gôndola dos dois lados, com produtos
+                M = DE.Montagem(); M.cx((1.5, .06, 1.35), (0, 0, .70), "#e8e4da"); [M.cx((1.5, .52, .04), (0, 0, z_), "#f4f1e8") for z_ in (.14, .56, .98)]; M.cx((1.5, .08, .16), (0, 0, 1.43), fu_ := ps[int(g.integers(len(ps)))]); ym_ = (y0 + y1) / 2 if prof else yb + d * .1; mv([M.malha(), *[junta([fila(1.42, s_ * .15, z_ + .02, .16, .30) for s_ in (-1, 1)]) for z_ in (.14, .56, .98)]], (x + .9, ym_ + (.5 * d if prof and q else 0), z), g.uniform(-.04, .04)); x += 2.1
+            elif q == 2:      # balcão com caixa registradora
+                mv([junta([caixa((1.7, .55, .95), (0, 0, .475), .03, c=ma, **md), caixa((1.8, .65, .06), (0, 0, .98), .02, c="#f2e8d4")]), junta([caixa((.38, .34, .18), (0, 0, 1.10), .03, c="#3a3f4a"), caixa((.30, .05, .22), (0, -.10, 1.28), .02, c="#3a3f4a"), caixa((.24, .01, .14), (0, -.072, 1.29), c="#7ae0ff", mat="luz", aux=.04)]), DE.caneca("#f2c14e").move((.55, .05, 1.01)), fila(.5, .0, 1.01, .10, .2).move((-.55, 0, 0))], (x + 1.0, yb + d * .1, z), a); x += 2.4
+            elif q == 3:      # geladeira de bebidas
+                M = DE.Montagem(); M.cx((.9, .6, 1.95), (0, 0, .975), "#d8402f"); M.cx((.76, .02, 1.45), (0, .305, .92), "#cfeaf2", "luz", .02); M.cx((.9, .64, .22), (0, .0, 1.86), "#f6f2e8"); [M.cx((.76, .03, .025), (0, .318, z_), "#e8e8ea") for z_ in (.55, .9, 1.25)]; mv([M.malha(), *[fila(.72, .335, z_, .18, .28, pas=.095, f=.05) for z_ in (.23, .565, .915, 1.265)]], (x + .55, yb - d * .1, z), a); x += 1.4
+            else:             # mesinha redonda e banquetas
+                t = (x + .7, yb + d * .35, z); ok = mv([junta([cilindro(.38, .05, (0, 0, .70), 18, c="#f2e8d4"), cilindro(.035, .70, seg=8, c="#3a3f4a", mat="metal"), cilindro(.24, .03, seg=14, c="#3a3f4a", mat="metal")]), DE.caneca().move((.12, .05, .75)), DE.caneca("#f2c14e").move((-.14, -.06, .75))], t); ok and [mv([cadeira_(c)], (t[0] + s_ * .72, t[1], z), -s_ * PI / 2) for s_ in (-1, 1)]; x += 2.0
+        elif q == 0 and prof:  # sofá, almofadas, tapete e mesinha
+            M = DE.Montagem(); M.cx((1.9, .85, .30), (0, 0, .15), c, "tecido"); s_f = junta([caixa((1.9, .85, .36), (0, 0, .25), .08, c=c, **te), caixa((1.9, .26, .55), (0, -.34, .62), .09, c=c, **te), *[caixa((.22, .82, .28), (s_ * .88, .02, .52), .08, c=c, **te) for s_ in (-1, 1)]]); ok = mv([s_f, *[caixa((.40, .15, .38), (s_ * .5, -.08, .62), .07, c=c2_, **te) for s_, c2_ in ((-1, "#f2e6cc"), (1, cs[(k + 2) % 5]))]], (x + 1.0, yb, z), a); ok and D > 3 and mv([movel("m", 1.0, .5, .42), DE.livros(3, g, .2).move((-.3, .05, .50), ry(PI / 2)), DE.caneca().move((.22, 0, .42))], (x + 1.0, yb + d * 1.15, z), a); x += 2.3
+        elif q == 1:           # escrivaninha com computador
+            ok = mv([movel("m", 1.3, .62, .75), junta([caixa((.54, .04, .33), (0, -.12, 1.03), .01, c="#1d2026"), caixa((.48, .01, .27), (0, -.097, 1.03), c="#5ac8ff", mat="luz", aux=.05), caixa((.2, .14, .02), (0, -.12, .76), c="#1d2026"), caixa((.04, .03, .12), (0, -.13, .82), c="#1d2026")]), DE.caneca(cs[k % 5]).move((.48, .1, .75)), DE.livros(4, g).move((-.60, -.12, .75)), caixa((.38, .13, .02), (0, .14, .76), c="#e8eaee")], (x + .75, yb + d * .05, z), a); ok and mv([cadeira_(c)], (x + .75, yb + d * .75, z), a + PI); x += 1.8
+        elif q == 2:           # estante com livros, um pedaço por prateleira
+            M = DE.Montagem(); [M.cx((.04, .34, 1.9), (s_ * .52, 0, .95), ma, "madeira") for s_ in (-1, 1)]; M.cx((1.04, .03, 1.9), (0, -.155, .95), "#6a4630", "madeira"); [M.cx((1.04, .33, .035), (0, 0, z_), ma, "madeira") for z_ in (.08, .50, .92, 1.34, 1.88)]; mv([M.malha(), *[(DE.livros(int(g.integers(12, 20)), g, .28) if i != 2 else junta([DE.vaso(g, .07).move((.2, 0, 0)), DE.livros(7, g, .26).move((.45, 0, 0))])).move((-.49, .0, z_)) for i, z_ in enumerate((.10, .52, .94, 1.36))]], (x + .6, yb - d * .22, z), a); x += 1.5
+        elif q == 3: mv([DE.vaso(g, .24, "escura")], (x + .4, yb, z)); x += 1.0
+        elif q == 4 and prof:  # cama
+            mv([junta([caixa((1.4, 2.0, .30), (0, 0, .2), .04, c=ma, **md), caixa((1.4, .07, .95), (0, -1.0, .5), .03, c=ma, **md)]), caixa((1.34, 1.94, .22), (0, .02, .46), .08, c="#f4f2f8", **te), caixa((1.42, 1.25, .12), (0, .36, .58), .05, c=c, **te), *[caixa((.54, .36, .14), (s_ * .32, -.72, .64), .06, c="#ffffff", **te) for s_ in (-1, 1)]], (x + .9, yb + d * .7, z), a); x += 2.0
+        elif q == 5:           # cômoda com abajur
+            M = DE.Montagem(); M.cx((.9, .45, .82), (0, 0, .41), ma, "madeira"); [(M.cx((.82, .02, .22), (0, .232, z_), "#c89a64", "madeira"), M.cx((.12, .03, .025), (0, .25, z_), "#e8d8a8", "metal", .3)) for z_ in (.16, .41, .66)]; mv([M.malha(), DE.abajur(luz > .3).move((.24, 0, .82)), junta(DE.bichinho()).move((-.2, 0, .82))], (x + .55, yb - d * .1, z), a); x += 1.4
+        else:                  # geladeira de casa
+            M = DE.Montagem(); M.cx((.68, .62, 1.7), (0, 0, .86), "#dfe9ea"); M.cx((.64, .02, .02), (0, .315, 1.16), "#a8b4b6"); [M.cx((.03, .04, .28), (-.25, .33, z_), "#9aa0a6", "metal", .3) for z_ in (.92, 1.36)]; M.cx((.14, .01, .18), (.1, .316, .95), "#fdfbf4"); M.cx((.06, .012, .06), (.18, .317, 1.45), "#e0503a"); mv([M.malha()], (x + .45, yb - d * .05, z), a); x += 1.1
+        x += float(g.uniform(.2, .8))
+def _paredes(o, g, atl, z, h, L, luz=0.0, n=3):
+    """Quadros, relógio, prateleira e luz de teto. L: [(ponto na parede, ângulo para onde a peça olha, largura livre)]. Presos na parede: caem com ela."""
+    for (x, y), a, l in L:
+        R = rz(math.radians(a)); m = int(g.integers(4)); P = (x, y, z); pt = lambda w, a0, a1, z0, z1: np.array([[q, p, t] for q in (-w / 2, w / 2) for p in (a0, a1) for t in (z0, z1)])
+        if m < 2 and atl is not None: o.malha(DE.cartaz(int(g.integers(4)), atl, .44), (x, y, z + 1.62), "madeira", R=R, pts=pt(.5, 0, .05, -.46, .46))
+        elif m == 2: o.malha(DE.relogio((int(g.integers(12)), int(g.integers(60)))), (x, y, z + 2.0), "madeira", R=R, pts=pt(.3, 0, .05, -.15, .15))
+        else: o.malha(junta([caixa((.9, .20, .03), (0, .10, 0), c="#b07c4e", mat="madeira"), DE.livros(6, g, .22).move((-.40, .10, .015)), DE.vaso(g, .07).move((.28, .10, .015))]), (x, y, z + 1.55), "madeira", R=R, pts=pt(.9, 0, .2, -.02, .24))
 def muro(F, a, b, alt=2.2, esp=.2, estilo="reboco", cor_="#d9c9a5", focos=(), sem=0, tam=.9):
     a, b = pos3(a), pos3(b); F.nova("muro", resist=3.0); d = b - a; L = float(np.linalg.norm(d[:2])); o = Obra(F, a, math.atan2(d[1], d[0]), focos, sem); m = dict(c=cor_, mat=estilo); o.painel((0, esp / 2, 0), (1, 0, 0), (0, 0, 1), L, alt, esp, m, m, dict(c="#9a5a44", mat="miolo"), "tijolo", tam, fixa=True); n = int(L / 1.6) + 1; [o.bloco((L / n, esp + .1, .08), ((i + .5) * L / n, 0, alt + .04), "concreto", c="#cfcabf", mat="concreto") for i in range(n)]; return F.nest - 1
 def torre(F, p, r=1.6, alt=14.0, cor_="#9aa0a8", mat="concreto", tipo="concreto", focos=(), sem=0, seg=8, r2=None, topo=True):
@@ -141,23 +200,12 @@ def arvore(F, p, alt=4.6, cor_="#3f8a3a", sem=0, tipo="folha"):
     if tipo == "palmeira":
         for i in range(9): a = i * .7; o.malha(loft([np.array([math.cos(a) * q * 1.9, math.sin(a) * q * 1.9, alt - h * .0 + .5 * math.sin(q * 2.4) - q * q * .9]) for q in np.linspace(0, 1, 7)], [(.05, .02), (.24, .02), (.28, .02), (.25, .02), (.2, .02), (.12, .02), (.01, .01)], 6, c=cor_, mat="liso"), tipo="planta", fantasma=True)
         return F.nest - 1
-    for i in range(6): a = i * 1.05 + g.uniform(-.3, .3); r = alt * g.uniform(.17, .24); q = .0 if i == 0 else alt * .2; o.malha(esfera((r, r, r * .82), det=2, c=tuple(np.array(cor(cor_)) * g.uniform(.85, 1.15)), mat="folha", aux=.15), (math.cos(a) * q, math.sin(a) * q, h * 1.35 + (alt * .22 if i == 0 else g.uniform(-.25, .35))), "planta", fantasma=True)
+    tr, ga, fo = NA.arvore(int(sem) + int(g.integers(4)), g, alt * 1.12, tipo if tipo in NA.PALETA else "verde", partes=True); F.malhas.pop(); [getattr(F, n_).pop() for n_ in ("pts", "pl", "vol", "tipo", "fixa", "est", "fantasma", "some")]
+    o.malha(tr, tipo="madeira", fixa=True); [o.malha(m, tipo="madeira", fantasma=True) for m in ga]; [o.malha(m, tipo="planta", fantasma=True) for _, m in fo]
     return F.nest - 1
-def carro(F, p, g=0.0, cor_="#c8362c", tipo="carro"):
-    """Carro em partes que amassam e se soltam."""
-    F.nova("carro", solta=True); o = Obra(F, p, math.radians(g), ()); t = dict(c=cor_, mat="liso"); pr = dict(c="#1b1d22", mat="borracha"); al = 1.5 if tipo == "furgao" else .0; K = []
-    o.bloco((1.72, 1.15, .52), (0, 1.62, .62), "metal", chanfro=.13, **t); o.bloco((1.76, 1.95, .58), (0, 0, .64), "metal", chanfro=.10, **t); o.bloco((1.72, 1.1, .56), (0, -1.58, .66), "metal", chanfro=.13, **t)
-    if tipo == "furgao": o.bloco((1.72, 3.0, 1.15), (0, -.55, 1.5), "metal", chanfro=.14, **t)
-    else: o.malha(loft([(0, -.10, .88), (0, -.10, .93), (0, -.16, 1.36), (0, -.17, 1.43), (0, -.17, 1.46)], [(.80, 1.16), (.79, 1.14), (.63, .72), (.58, .64), (.46, .50)], 32, 7, c=cor_, mat="liso"), tipo="metal")
-    v = dict(c="#20303c", mat="vidro" if 0 else "metal", aux=.0); w = 1.34
-    if tipo != "furgao":
-        for y, a, h in ((.84, -.98, .62), (-.98, .95, .60)): o.malha(caixa((w, .03, h), chanfro=.01, c="#1c2a36", mat="metal", aux=.02), (0, y, 1.19), "vidro", R=rx(-a), some=True)
-        for s_ in (-1, 1): o.malha(caixa((.03, 1.45, .34), chanfro=.01, c="#1c2a36", mat="metal", aux=.02), (s_ * .745, -.08, 1.2), "vidro", R=ry(-s_ * .36), some=True)
-    else: o.malha(caixa((1.5, .04, .62), chanfro=.01, c="#1c2a36", mat="metal", aux=.02), (0, .98, 1.62), "vidro", R=rx(.12), some=True)
-    for s_ in (-1, 1):
-        for y in (1.35, -1.35): o.malha(junta([cilindro(.34, .22, chanfro=.05, c="#1b1d22", mat="borracha"), cilindro(.20, .235, (0, 0, -.005), 12, c="#b9bec6", mat="metal", aux=.3)]).move((0, 0, -.11)), (s_ * .80, y, .34), "metal", R=ry(PI / 2))
-        o.malha(caixa((.34, .05, .15), chanfro=.03, c="#fff3d0", mat="luz", aux=.06), (s_ * .58, 2.19, .70), "vidro", some=True); o.malha(caixa((.30, .05, .13), chanfro=.02, c="#e02a2a", mat="luz", aux=.04), (s_ * .60, -2.13, .74), "vidro", some=True)
-    o.malha(caixa((1.74, .14, .16), chanfro=.05, c="#2a2c32", mat="borracha"), (0, 2.20, .42), "metal"); o.malha(caixa((1.74, .14, .16), chanfro=.05, c="#2a2c32", mat="borracha"), (0, -2.14, .42), "metal"); return F.nest - 1
+def carro(F, p, g=0.0, cor_="#c8362c", tipo="carro", farol=False):
+    """Carro em partes que amassam e se soltam. tipo: carro, hatch, furgao."""
+    F.nova("carro", solta=True); o = Obra(F, p, math.radians(g), ()); [o.malha(m, tipo=t, some=q) for m, t, q in DE.carro(cor_, tipo, farol)]; return F.nest - 1
 def objeto(F, malhas, p=(0, 0, 0), g=0.0, tipo="movel", solta=True, fixa=False, nome="objeto"):
     """Qualquer coisa sua: lista de malhas vira um objeto que pode voar e se partir."""
     F.nova(nome, solta=solta); o = Obra(F, p, math.radians(g), ()); [o.malha(m, tipo=tipo, fixa=fixa) for m in malhas]; return F.nest - 1

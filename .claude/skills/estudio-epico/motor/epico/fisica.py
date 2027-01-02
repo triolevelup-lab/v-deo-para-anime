@@ -33,9 +33,9 @@ class Mundo:
     def chave(s): 
         h = hashlib.md5()
         for p in s.pts: h.update(np.round(p, 3).tobytes())
-        h.update(repr((s.tipo, s.fixa, s.est, s.solta, s.resist, s.grav, s.chao, 12)).encode())
+        h.update(repr((s.tipo, s.fixa, s.est, s.solta, s.resist, s.grav, s.chao, 15)).encode())
         for e in s.ev: h.update(repr([(k, np.round(v, 3).tolist() if isinstance(v, np.ndarray) else v) for k, v in e.items() if not callable(v)]).encode()); [h.update(np.round([np.asarray(f(u)) for u in np.linspace(e["t"], e["t1"], 24)], 2).tobytes()) for f in e.values() if callable(f)]
-        for f, r, a in s.atores: h.update(np.round([f(u) for u in np.arange(0, 12, .25)], 2).tobytes())
+        for f, r, a in s.atores: h.update(np.round([f(u) for u in np.arange(0, max([12.0] + [e["t"] + 5 for e in s.ev]), .25)], 2).tobytes())
         return h.hexdigest()[:18]
     # ---- ligações: pedaços que encostam
     def _liga(s):
@@ -194,6 +194,16 @@ class Mundo:
                     elif k == "explode": fere(e["p"], np.array([0, 0, .35]), e["r"], e["f"], .5, 1.0); quebra_vidros(e["p"], e["vid"])
                     elif k == "vidros": quebra_vidros(e["p"], e["r"])
                     elif k in ("varre", "feixe"): ativos.append(e)
+                    elif k == "racha":   # a laje cede: o bloco que está descendo se abre em pedaços grandes, do tamanho de um cômodo
+                        ps = np.where((s.est_ == e["est"]) & (s.C[:, 2] > e["z"][0]) & (s.C[:, 2] < e["z"][1]))[0]
+                        if len(ps):
+                            cel = np.floor((s.C + e["d"]) / np.array([2.7, 2.7, 3.0])).astype(int); m = np.isin(s.L, ps).any(1); cruza = (cel[s.L[:, 0]] != cel[s.L[:, 1]]).any(1); s.viva[m & (g.random(len(s.L)) < np.where(cruza, 1.1, e.get("miudo", .10)))] = False; sujo = True
+                            for c_ in np.unique(corpo[ps]):
+                                if c_ >= 0 and len(B[c_]["ps"]) > 1: parte_(c_)
+                            eixo_ = s.C[s.est_ == e["est"]].mean(0)   # cada pedaço de andar tomba para fora e gira: o prédio se desmancha em vez de descer inteiro
+                            for c_ in np.unique(corpo[ps]):
+                                if c_ < 0 or B[c_]["no"] is None or len(B[c_]["ps"]) > 400 or e.get("miudo"): continue
+                                no_ = B[c_]["no"]; d_ = s.C[B[c_]["ps"]].mean(0) - eixo_; d_[2] = 0; l_ = np.linalg.norm(d_); d_ = d_ / max(l_, .5); v_ = no_.getLinearVelocity(); v_ = np.array([v_[0], v_[1], v_[2]]) + d_ * g.uniform(.6, 3.0) + [0, 0, -g.uniform(.5, 3.0)]; w_ = np.cross([0, 0, 1], d_) * g.uniform(.1, .9) + g.normal(size=3) * .25; no_.setActive(True, True); no_.setLinearVelocity(Vec3(*map(float, v_))); no_.setAngularVelocity(Vec3(*map(float, w_)))
                     elif k == "lanca":
                         for b in B:
                             if b["no"] is not None and s.est_[b["ps"][0]] == e["est"]: b["no"].setActive(True, True); b["no"].setLinearVelocity(Vec3(*map(float, e["v"]))); b["no"].setAngularVelocity(Vec3(*map(float, e["w"])))
@@ -240,6 +250,11 @@ class Mundo:
                 gr = [k for k, b in enumerate(B) if b["no"] is not None and len(b["ps"]) > 1 and b["no"].isActive()]; va = {}
                 for k in gr: v = B[k]["no"].getLinearVelocity(); w = B[k]["no"].getAngularVelocity(); va[k] = (np.array([v[0], v[1], v[2]]), np.array([w[0], w[1], w[2]]))
                 W.doPhysics(dt, 0); t += dt; vivos = sum(b["no"] is not None for b in B) if gr else 0
+                if fr % 3 == 0 and _ == 0:   # caco espremido não vira bala
+                    for b in B:
+                        if b["no"] is not None and b["no"].isActive():
+                            v = b["no"].getLinearVelocity(); l = v.length()
+                            if l > 34: b["no"].setLinearVelocity(v * (20 / l))
                 # bloco pesado esmaga o que ficou de pé embaixo
                 if fr % 5 == 0 and _ == 0:
                     for k in gr:
