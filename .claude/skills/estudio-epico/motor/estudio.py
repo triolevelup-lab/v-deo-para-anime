@@ -38,6 +38,7 @@ def main():
     for n, h in (("rascunho", "vídeo bem rápido e feio, para ver o ritmo"), ("previa", "vídeo pequeno com som"), ("filme", "vídeo final em alta")): a = A(n, h); a.add_argument("pasta"); a.add_argument("--tempo-max", type=float, default=None, help="para em N segundos e guarda o que fez"); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--obreiros", type=int); a.add_argument("--media", action="store_true", help="1280 de altura em vez de 1920"); a.add_argument("--sem-musica", action="store_true", help="outra versão só com falas e efeitos (rápida, depois do vídeo pronto)")
     a = A("som", "só o som (som.mp3) e a lista do que toca; ajusta volumes"); a.add_argument("pasta"); a.add_argument("--volumes", help="voz=100,efeitos=90,ambiente=80,musica=60")
     a = A("molde", "personagens de anime: sem nome mostra todos (moldes.jpg); com um arquivo.vrm do VRoid Studio guarda na pasta do filme"); a.add_argument("arquivo", nargs="?"); a.add_argument("nome", nargs="?"); a.add_argument("--filme", default=".", help="pasta do filme que vai usar o personagem"); a.add_argument("-o")
+    a = A("criador", "página única para a pessoa criar personagens no celular ou no computador (criador-de-personagens.html)"); a.add_argument("-o", default="criador-de-personagens.html"); a.add_argument("--manequim", action="store_true", help="põe ao lado o manequim branco em 3D, com ossos (manequim-branco.glb)")
     a = A("modelo", "modelos do Sculta: sem nome lista; com nome faz a foto (modelo-nome.jpg)"); a.add_argument("nome", nargs="?"); a.add_argument("-o")
     a = A("movimento", "movimentos reais: sem nome lista; com nome do banco ou arquivo.bvh[:de:ate] faz a tira de quadros"); a.add_argument("nomes", nargs="*"); a.add_argument("-o", default="movimentos.jpg")
     a = A("musica", "acha as explosões de uma música"); a.add_argument("arquivo")
@@ -69,6 +70,9 @@ def main():
         if o.arquivo and o.arquivo.lower().endswith((".vrm", ".glb")):
             n = o.nome or os.path.splitext(os.path.basename(o.arquivo))[0].lower().replace(" ", "_"); a, i = BO.importa(o.arquivo, n, os.path.join(o.filme, "moldes")); BO.LUGARES.insert(0, os.path.join(o.filme, "moldes")); print(f"Guardado: {os.path.abspath(a)} ({os.path.getsize(a) // 1024} KB)\nLicença escrita no arquivo: {i.get('licenca', '?')}\nNa ficha: dict(nome=..., molde=\"{n}\")"); o.arquivo = n
         L = [o.arquivo] if o.arquivo else BO.moldes(); print("Moldes:", ", ".join(BO.moldes())); print("Pronto:", os.path.abspath(moldes(L, o.o or "moldes.jpg")))
+    elif o.c == "criador":
+        from epico.criador import pagina; pagina(o.o)
+        if o.manequim: m = os.path.join(os.path.dirname(os.path.abspath(o.o)), "manequim-branco.glb"); shutil.copy(os.path.join(AQ, "criador", "manequim.glb"), m); print("Pronto:", m)
     elif o.c == "modelo":
         from epico import sculta as SC
         if not o.nome: print("Modelos prontos:", ", ".join(SC.lista())); return

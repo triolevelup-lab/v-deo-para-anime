@@ -27,6 +27,7 @@ LIA = dict(nome="lia", molde="chanel", altura=1.66, cabelo=dict(cor="#e8508c", c
 | roupa | `cima`, `baixo`, `pes`, `acess` (gravata, laço): `dict(cor=, molde=, sem=True)`. Saia sempre vem com bermuda por baixo |
 | extras | cinto, faixa, capa, cachecol, ombreira, bandana, oculos, tapa_olho, visor, mascara, bone, chapeu, coroa, fones, orelhas, capacete, mochila, espada_costas, asas, rabo_animal, brinco: cada um é medido no corpo de quem usa |
 | pinta | `faixas` (onde: punho, antebraco, braco, canela, coxa), `emblema` (forma: raio, estrela, chama, lua, circulo, garra, coracao, caveira ou texto curto; onde: peito, costas), `listra` (braco, perna), `barra` (peito, barriga, perna), `cicatriz` (olho, bochecha), `tinta`, `bandeide` |
+| manequim | `manequim=True`: boneco neutro todo branco, com risco em cada junta (bom para estudar pose e para mandar a quem anima). `manequim="roupa"`: o personagem inteiro, com roupa e cabelo, em branco |
 | armadura | `armadura="armadura_falcao"` ou `dict(modelo=, cor=, cor2=, cor3=, luz=)` por cima da roupa: use `cima="elegante"` com `acess=dict(sem=True)`, porque capuz sobra para fora |
 
 **Modelo próprio:** a pessoa pode desenhar no VRoid Studio (grátis) e mandar o `.vrm`: `$E molde arquivo.vrm nome --filme estudio/<filme>` e use `molde="nome"`. Só com direito de uso.

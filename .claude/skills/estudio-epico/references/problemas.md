@@ -16,6 +16,7 @@
 | "O Sculta recusou o modelo" | leia a linha citada; erro comum é lista vazia em `add`, ou chamar de x uma variável de laço usada também como eixo |
 | não baixa o Sculta | libere registry.npmjs.org e instale o Node. Sem ele, os modelos prontos continuam funcionando |
 | preparo lento | menos prédios de verdade, `interior=False` nos que só aparecem por fora, `tam=1.6` (pedaços maiores), figurantes com `detalhe=.45` |
+| mudei algo no desenho do boneco e quero no criador também | a página tem o próprio motor em `motor/criador/*.js` (mesmas contas de `epico/`); mude nos dois. Os shaders são copiados sozinhos. Imagens dos botões: `node motor/criador/miniaturas.js pagina.html saida.json` (precisa do Playwright) |
 | "não tenho o molde" | o nome está errado (`$E molde` lista) ou o `.vrm` foi importado em outro filme: copie a pasta `moldes/` |
 | rua pesada ou cheia demais | `c.cidade(..., vida=.5, carros=False)`; no fundo de uma luta, `vida=.7` já basta |
 | render lento | prévia para aprovar, `--media` (720x1280) se a pressa for grande, `--de` e `--ate` para um pedaço |

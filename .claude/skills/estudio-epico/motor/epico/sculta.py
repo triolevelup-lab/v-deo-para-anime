@@ -81,21 +81,32 @@ def no_corpo(nome, md, cores=None, sem=(), g0=70):
     return L
 def acomoda(corpo, placas, md, folga=.004):
     """A roupa e a pele que furariam a armadura entram para baixo dela. corpo: malhas do boneco; placas: [(malha, osso)]."""
-    from scipy.spatial import cKDTree
     from .corpo import O
     V, N = [], []
     for m, o in placas:
         if o in ("cabeca", "pescoco"): continue
         T = m.v[m.f].astype(float); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(n, axis=1); ok = ar > 1e-9; T, n, ar = T[ok], n[ok] / ar[ok, None], ar[ok]; c = T.mean(1); e = np.array([1., 0, 0]) if "braco" in o or "mao" in o else np.array([0, 0, 1.]); q = c - md.P[O[o]]; r = q - (q @ e)[:, None] * e; fora = (n * r).sum(1) > .25 * np.linalg.norm(r, axis=1); T, n, ar = T[fora], n[fora], ar[fora]   # só a face de fora
-        for t, k, a in zip(T, n, ar): g = max(1, min(14, int(math.sqrt(a) / .011))); i, j = np.meshgrid(np.arange(g), np.arange(g)); z = i + j < g; u, w = (i[z] + 1 / 3) / g, (j[z] + 1 / 3) / g; V.append(t[0] + u[:, None] * (t[1] - t[0]) + w[:, None] * (t[2] - t[0])); N.append(np.repeat(k[None], len(u), 0))
+        v_, n_ = pontos(T, n, ar); V += v_; N += n_
     if not V: return
-    V, N = np.concatenate(V), np.concatenate(N); A = cKDTree(V); esp = .012
+    V, N = np.concatenate(V), np.concatenate(N)
     for m in corpo:
-        if not len(m.v) or (m.m == MAT["cabelo"]).mean() > .5: continue
-        for _ in range(3):
-            d, i = A.query(m.v, distance_upper_bound=.045); q = np.where(np.isfinite(d))[0]
-            if not len(q): break
-            i = i[q]; w = m.v[q] - V[i]; h = (w * N[i]).sum(1); lado = np.linalg.norm(w - h[:, None] * N[i], axis=1); falta = np.clip(h + esp + folga, 0, .05) * (lambda z: z * z * (3 - 2 * z))(np.clip((.030 - lado) / .018, 0, 1)); m.v[q] = (m.v[q] - falta[:, None] * N[i]).astype("f4")
+        if len(m.v) and (m.m == MAT["cabelo"]).mean() <= .5: m.v = entra(m.v, V, N, .012 + folga)
+def entra(v, V, N, esp, nv=None, alcance=.045):
+    """Pontos v que passam da superfície (pontos V, normais N) vão para esp abaixo dela. nv: normais de v; só conta a superfície virada para o mesmo lado."""
+    from scipy.spatial import cKDTree
+    A = cKDTree(V); v = np.array(v, "f4")
+    for _ in range(3):
+        if nv is None: d, i = A.query(v, distance_upper_bound=alcance)
+        else: D, I = A.query(v, k=40, distance_upper_bound=alcance); bom = np.isfinite(D); bom &= (N[np.minimum(I, len(N) - 1)] * nv[:, None]).sum(2) > .2; c = bom.argmax(1); r = np.arange(len(v)); d, i = np.where(bom.any(1), D[r, c], np.inf), I[r, c]
+        q = np.where(np.isfinite(d))[0]
+        if not len(q): break
+        i = i[q]; w = v[q] - V[i]; h = (w * N[i]).sum(1); lado = np.linalg.norm(w - h[:, None] * N[i], axis=1); falta = np.clip(h + esp, 0, alcance + .005) * (lambda z: z * z * (3 - 2 * z))(np.clip((.030 - lado) / .018, 0, 1)); v[q] = (v[q] - falta[:, None] * N[i]).astype("f4")
+    return v
+def pontos(T, n, ar, p=.011):
+    """Pontos espalhados pelos triângulos T (k,3,3): (posição, normal)."""
+    V, N = [], []
+    for t, k, a in zip(T, n, ar): g = max(1, min(14, int(math.sqrt(a) / p))); i, j = np.meshgrid(np.arange(g), np.arange(g)); z = i + j < g; u, w = (i[z] + 1 / 3) / g, (j[z] + 1 / 3) / g; V.append(t[0] + u[:, None] * (t[1] - t[0]) + w[:, None] * (t[2] - t[0])); N.append(np.repeat(k[None], len(u), 0))
+    return V, N
 def dedos(md, c="#3a3f4c", g=68):
     """Dedos de robô: dois gomos por dedo."""
     from .corpo import DEDOS, O

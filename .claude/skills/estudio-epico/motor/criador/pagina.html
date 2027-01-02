@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Criador de personagens</title>
+<meta name="claude:search" content="Criador de personagens 3D em estilo anime: corpo, rosto, cabelo, roupa, peças, pintura, poses, foto, folha do personagem, arquivo 3D e manequim branco.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+/*FONTES*/
+:root { color-scheme: light; --papel: #e3e9ee; --folha: #f7f9fa; --campo: #ffffff; --tinta: #1e2328; --cinza: #56616b; --linha: #c5cfd8; --guia: #4d93bd; --lapis: #c93a27; --noLapis: #ffffff; --escolha: #dcebf5; }
+:root[data-theme="dark"] { color-scheme: dark; --papel: #14181c; --folha: #1d2328; --campo: #262d34; --tinta: #e9eef2; --cinza: #a3afba; --linha: #38424b; --guia: #6fb3da; --lapis: #ff7a63; --noLapis: #2a0d07; --escolha: #213849; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --papel: #14181c; --folha: #1d2328; --campo: #262d34; --tinta: #e9eef2; --cinza: #a3afba; --linha: #38424b; --guia: #6fb3da; --lapis: #ff7a63; --noLapis: #2a0d07; --escolha: #213849; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--papel); color: var(--tinta); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr) 468px; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--guia); outline-offset: 2px; }
+#palco { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #cfdde6; }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #c:active { cursor: grabbing; }
+#regua { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .3s; } #regua line { stroke: #2f7099; stroke-width: 1.5; } #regua text { fill: #285f83; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#nome { position: absolute; left: 62px; top: max(12px, env(safe-area-inset-top)); width: min(62%, 440px); background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 2px; font: 44px/1.15 Titulo, Impact, sans-serif; color: #1e2328; letter-spacing: .01em; } #nome::placeholder { color: #1e232870; } #nome:hover { border-color: #1e232840; } #nome:focus { border-color: #1e2328; outline: none; }
+.barra { position: absolute; display: flex; gap: 8px; } #topo { right: 12px; top: max(12px, env(safe-area-inset-top)); } #base { left: 50%; transform: translateX(-50%); bottom: 14px; }
+.barra button { min-width: 44px; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #ffffffd9; color: #1e2328; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; white-space: nowrap; } .barra button:hover { background: #fff; } .barra button:disabled { opacity: .45; cursor: default; } .barra button[aria-pressed="true"] { background: #1e2328; color: #fff; } .barra svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#aviso { position: absolute; left: 50%; bottom: 72px; transform: translate(-50%, 12px); background: #1e2328; color: #fff; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; max-width: 88%; text-align: center; } #aviso.on { opacity: 1; transform: translate(-50%, 0); }
+#espera { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; background: #cfdde6; color: #1e2328; text-align: center; padding: 24px; transition: opacity .35s; z-index: 3; } #espera.leve { background: #cfdde6b8; } #espera[hidden] { display: none; } #espera b { font: 30px/1.1 Titulo, Impact, sans-serif; font-weight: 400; } #espera p { margin: 0; max-width: 34ch; } #espera .fio { width: 190px; height: 4px; border-radius: 2px; background: #1e232826; overflow: hidden; } #espera .fio i { display: block; height: 100%; width: 40%; background: #1e2328; animation: vai 1.1s ease-in-out infinite alternate; } @keyframes vai { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+#painel { display: grid; grid-template: "furos furos" 34px "abas corpo" minmax(0, 1fr) / 112px minmax(0, 1fr); background: var(--folha); min-height: 0; min-width: 0; box-shadow: -1px 0 0 var(--linha); }
+#furos { grid-area: furos; background: var(--papel); display: flex; align-items: center; justify-content: center; gap: 92px; border-bottom: 1px solid var(--linha); } #furos i { width: 46px; height: 11px; border-radius: 6px; background: var(--folha); box-shadow: inset 0 1px 2px #0000002e; } #furos i:nth-child(2) { width: 14px; height: 14px; border-radius: 50%; }
+#abas { grid-area: abas; background: var(--papel); display: flex; flex-direction: column; padding: 10px 0 10px 10px; gap: 2px; overflow: auto; scrollbar-width: none; } #abas button { min-height: 46px; text-align: left; border: 0; background: none; padding: 0 12px; border-radius: 10px 0 0 10px; color: var(--cinza); font-weight: 600; flex: none; } #abas button:hover { color: var(--tinta); } #abas button[aria-selected="true"] { background: var(--folha); color: var(--tinta); }
+#corpo { grid-area: corpo; overflow-y: auto; overflow-x: hidden; padding: 18px 18px 40px; scrollbar-width: thin; }
+#corpo h2 { font: 25px/1.1 Titulo, Impact, sans-serif; font-weight: 400; margin: 0 0 12px; letter-spacing: .01em; } #corpo section + section { margin-top: 28px; } #corpo h3 { font-size: 15px; margin: 16px 0 8px; font-weight: 650; } #corpo p { margin: 0 0 12px; color: var(--cinza); max-width: 46ch; font-size: 15px; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } .grade button { position: relative; border: 2px solid transparent; border-radius: 12px; background: var(--campo); padding: 0 0 7px; min-height: 48px; font-size: 13.5px; line-height: 1.2; display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: center; overflow: hidden; box-shadow: 0 0 0 1px var(--linha); } .grade button img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #cfdde6; } .grade button.txt { padding: 12px 6px; justify-content: center; } .grade button:hover { box-shadow: 0 0 0 1px var(--cinza); } .grade button[aria-pressed="true"] { border-color: var(--lapis); background: var(--escolha); box-shadow: none; font-weight: 650; } .grade.mini { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+.fichas { display: flex; flex-wrap: wrap; gap: 8px; } .fichas button, .acao { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linha); background: var(--campo); font-weight: 600; } .fichas button:hover, .acao:hover { border-color: var(--cinza); } .fichas button[aria-pressed="true"] { background: var(--tinta); color: var(--folha); border-color: var(--tinta); } .acao.forte { background: var(--lapis); border-color: var(--lapis); color: var(--noLapis); } .acao.forte:hover { filter: brightness(1.07); } .acao:disabled { opacity: .5; }
+.cores { display: flex; flex-wrap: wrap; gap: 6px; } .cores button, .cores label { width: 38px; height: 38px; border-radius: 9px; border: 0; padding: 0; position: relative; box-shadow: inset 0 0 0 1px #00000026; } .cores button[aria-pressed="true"], .cores label.on { box-shadow: 0 0 0 2px var(--folha), 0 0 0 4px var(--lapis); } .cores .orig { width: auto; padding: 0 11px; background: var(--campo); font-size: 13.5px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--linha); } .cores label { overflow: hidden; cursor: pointer; background: conic-gradient(#e33, #ea3, #3b4, #3ac, #35d, #a3c, #e33); } .cores label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .cores label span { position: absolute; inset: 9px; border-radius: 50%; border: 2px solid #fff; pointer-events: none; }
+.regulo { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; margin-bottom: 8px; font-size: 15px; } .regulo output { color: var(--cinza); font-variant-numeric: tabular-nums; } .regulo input { grid-column: 1 / -1; width: 100%; height: 30px; margin: 0; accent-color: var(--lapis); }
+.item { background: var(--campo); border-radius: 12px; box-shadow: 0 0 0 1px var(--linha); padding: 12px; margin-bottom: 10px; } .item header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 650; margin-bottom: 6px; } .item header button { border: 0; background: none; min-height: 40px; padding: 0 8px; color: var(--lapis); font-weight: 600; } .item h3:first-of-type { margin-top: 4px; }
+.linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; } .marca { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; } .marca input { width: 22px; height: 22px; accent-color: var(--lapis); margin: 0; }
+textarea, .campo { width: 100%; border: 1px solid var(--linha); background: var(--campo); border-radius: 10px; padding: 10px 12px; min-height: 44px; } textarea { min-height: 92px; resize: vertical; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; font-size: 16px; }
+.salvos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } .salvos div { position: relative; } .salvos .grade button, .salvos > div > button:first-child { width: 100%; } .salvos .x { position: absolute; right: 2px; top: 2px; width: 34px; height: 34px; border-radius: 9px; border: 0; background: #1e2328d0; color: #fff; font-size: 18px; line-height: 1; }
+dialog { border: 0; border-radius: 16px; padding: 18px; background: var(--folha); color: var(--tinta); max-width: min(94vw, 980px); max-height: 94vh; box-shadow: 0 24px 80px #00000059; } dialog::backdrop { background: #0c1014b8; } dialog img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto 14px; border-radius: 8px; background: repeating-conic-gradient(#d5dce2 0 25%, #eef1f4 0 50%) 0 0 / 22px 22px; } dialog .linha { margin: 0; justify-content: flex-end; } dialog p { margin: 0 0 14px; color: var(--cinza); max-width: 60ch; }
+@media (max-width: 1080px) { body { grid-template-columns: minmax(0, 1fr) 400px; } #painel { grid-template-columns: 98px minmax(0, 1fr); } #abas { padding-left: 6px; } #abas button { padding: 0 9px; font-size: 15px; } #corpo { padding: 16px 14px 36px; } }
+@media (max-width: 760px) and (orientation: portrait) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 50% 50%; } #painel { grid-template: "abas" auto "corpo" minmax(0, 1fr) / minmax(0, 1fr); box-shadow: 0 -1px 0 var(--linha); } #furos { display: none; }
+  #abas { flex-direction: row; padding: 6px 8px 0; gap: 2px; overflow-x: auto; } #abas button { border-radius: 10px 10px 0 0; padding: 0 14px; min-height: 44px; font-size: 16px; } #corpo { padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); }
+  #nome { font-size: 32px; left: 54px; width: 46%; } #topo button { padding: 0 11px; } #topo .so-largo { display: none; } .barra { gap: 6px; } #base { bottom: 10px; } #base button { padding: 0 12px; font-size: 15px; }
+}
+@media (max-height: 520px) and (orientation: landscape) { #nome { font-size: 28px; } #furos { display: none; } #painel { grid-template: "abas corpo" minmax(0, 1fr) / 98px minmax(0, 1fr); } #abas button { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { #espera .fio i { animation: none; width: 100%; } #aviso, #espera, #regua { transition: none; } }
+</style>
+</head>
+<body>
+<main id="palco">
+  <canvas id="c" tabindex="0" role="img" aria-label="Personagem em 3D. Arraste para girar."></canvas>
+  <svg id="regua" aria-hidden="true"></svg>
+  <input id="nome" maxlength="22" aria-label="Nome do personagem" placeholder="Dê um nome" autocomplete="off" spellcheck="false">
+  <div class="barra" id="topo">
+    <button id="desfaz" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+    <button id="refaz" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>
+    <button id="sorteia" aria-label="Sortear um personagem"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01" stroke-width="2.6"/></svg><span class="so-largo">Sortear</span></button>
+  </div>
+  <div class="barra" id="base"><button id="inteiro" aria-pressed="true">Corpo</button><button id="rosto" aria-pressed="false">Rosto</button><button id="falar" aria-pressed="false">Falar</button></div>
+  <div id="aviso" role="status" aria-live="polite"></div>
+  <div id="espera"><b>Montando o personagem</b><div class="fio"><i></i></div><p>Na primeira vez leva alguns segundos.</p></div>
+</main>
+<aside id="painel" aria-label="Opções do personagem">
+  <div id="furos" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="abas" role="tablist" aria-label="Partes"></div>
+  <div id="corpo" role="tabpanel" tabindex="-1"></div>
+</aside>
+<dialog id="visor"><img id="vimg" alt="Imagem pronta"><p id="vtxt"></p><div class="linha"><button class="acao" id="vfecha">Fechar</button><button class="acao forte" id="vbaixa">Baixar imagem</button></div></dialog>
+<!--DADOS-->
+<!--CODIGO-->
+</body>
+</html>

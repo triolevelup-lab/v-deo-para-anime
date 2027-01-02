@@ -470,7 +470,7 @@ class Ator:
             cab[i] = x
         CA, CB = (np.stack([Ps[:, O[q[k]]] for q in caps], 1) * s.esc for k in (0, 1)); r = np.array([(q[2] * (s.md.k["tronco"] if q[2] > .1 else s.md.k["perna"]) + .012) * s.esc for q in caps])
         for c in s.corr_rt:
-            Q = np.array(c["P"], float); pi = c["pai"]; Rep = (Ps[:, pi][:, None, None] + np.einsum("abk,njk->nabj", Q - B0[pi], Rs[:, pi])) * s.esc; leve = bool(c.get("leve")); rig = 38.0 if leve else 9.0 if c["nome"] != "saia" else 60.0
+            Q = np.array(c["P"], float); pi = c["pai"]; Rep = (Ps[:, pi][:, None, None] + np.einsum("abk,njk->nabj", Q - B0[pi], Rs[:, pi])) * s.esc; leve = bool(c.get("leve")); rig = 38.0 if leve else 110.0 if c["nome"].startswith("asa") else 9.0 if c["nome"] != "saia" else 60.0
             s.sim[c["nome"]] = _panos(Rep, Ws, CA, CB, r, np.linalg.norm(np.diff(Q, axis=0), axis=2) * s.esc, np.linalg.norm(np.roll(Q, -1, 1) - Q, axis=2) * s.esc, float(hz), 2, s.c.chao + .015, leve, rig, bool(c["fechado"]), G, Ps[:, pi] * s.esc + Rs[:, pi, :, 2] * (Q[0, :, 2].max() - B0[pi][2]) * s.esc, Rs[:, pi, :, 2].copy(), {"capa": .05 * s.esc, "saia": .0}.get(c["nome"], 1e9))   # teto: capa e saia enchem para trás, nunca viram por cima da cabeça
         if s.P.boneco and len(s.P.js):
             k = s.P; nb = NO + NX; RB, PB = np.zeros((n, nb, 3, 3)), np.zeros((n, nb, 3)); RB[:, :NO], PB[:, :NO] = Rs, Ps * s.esc

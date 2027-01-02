@@ -392,7 +392,7 @@ class Cena(MU.Cenario):
         s.malhas = L; s.imgs_ = im; s.ncam = lay; return s
     def _folha(s, a):
         """Folha de textura do boneco (personagens iguais dividem a mesma)."""
-        k = json.dumps({x: a.f.get(x) for x in ("molde", "cabelo", "roupa", "pele", "cor_olho", "cor_cilio", "pinta")}, sort_keys=True, default=str)
+        k = json.dumps({x: a.f.get(x) for x in ("molde", "cabelo", "roupa", "pele", "cor_olho", "cor_cilio", "pinta", "manequim")}, sort_keys=True, default=str)
         if k not in s.fk: s.fk[k] = len(s.folhas_); s.folhas_.append(BO.folha(a.P))
         return s.fk[k]
     def carrega(s, T):

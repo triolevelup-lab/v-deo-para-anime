@@ -81,7 +81,7 @@ def importa(arq, nome=None, destino=None, livre=None):
         gm = j["materials"][tex[t]]; tx = (m["textureProperties"].get("_MainTex") if m else gm.get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index")); co = (m["vectorProperties"]["_Color"] if m else gm.get("pbrMetallicRoughness", {}).get("baseColorFactor", (1, 1, 1, 1))); info["partes"][t] = dict(lo=lo.tolist(), hi=hi.tolist(), u0=u0.tolist(), u1=u1.tolist(), cor=[round(float(x), 3) for x in co])
         if tx is not None:
             _, _, w, h = TILES[t]; im = g.img(tx).resize((w, h), 3); b = io.BytesIO(); im.save(b, "WEBP", quality=90, method=6, exact=True); D[t + "_img"] = np.frombuffer(b.getvalue(), "u1")
-    D["meta"] = np.array(json.dumps(info, ensure_ascii=False)); destino = destino or DIR; os.makedirs(destino, exist_ok=True); sai = os.path.join(destino, f"{nome}.npz"); np.savez_compressed(sai, **D); return sai, info
+    D["meta"] = np.array(json.dumps(info, ensure_ascii=False)); destino = destino or DIR; os.makedirs(destino, exist_ok=True); sai = os.path.join(destino, f"{nome}.npz"); np.savez_compressed(sai, **D); veste_molde(sai); return sai, info
 # ---- o molde
 _M = {}
 LADO = dict(E="left", D="right")
@@ -106,6 +106,13 @@ class Molde:
     def img(s, t):
         from PIL import Image
         return np.asarray(Image.open(io.BytesIO(s.z[t + "_img"].tobytes())).convert("RGBA")) if t + "_img" in s.z else None
+    def larg(s):
+        """Tamanho do corpo por baixo da roupa: tronco (meia largura, meio e fundura), grossura de braço e perna, pé, mão e cabeça."""
+        if hasattr(s, "_lg"): return s._lg
+        e = s.parte("pele"); v = e["v"]; j = e["b"][np.arange(len(v)), e["w"].argmax(1)]; nm = np.array([s.M.get(int(q), "") for q in j]); y0 = s.p("leftUpperLeg")[1]; hx = s.p("hips")[0]; L = {}; pc = np.percentile
+        for o in ("quadril", "barriga", "peito", "pescoco"): q = v[nm == o]; a, b = pc(q[:, 1], (3, 97)) - y0; L[o] = (float(pc(np.abs(q[:, 0] - hx), 92)), float(a + b) / 2, float(b - a) / 2)
+        for o, c in (("braco", (1, 2)), ("antebraco", (1, 2)), ("coxa", (0, 1)), ("canela", (0, 1))): q = v[nm == o + "D"]; L[o] = float(sum(np.subtract(*pc(q[:, i], (95, 5))) for i in c)) / 4
+        q = v[(nm == "peD") | (nm == "pontaD")] - s.p("rightFoot"); a, b = pc(q[:, 1], (2, 98)); L["pe"] = (float(np.subtract(*pc(q[:, 0], (97, 3)))), float(a + b) / 2, float(b - a) / 2); L["mao"] = dist(s.p("rightHand"), s.p("rightMiddleDistal")); q = s.parte("face")["v"]; L["cabeca"] = float(pc(np.abs(q[:, 0] - hx), 97)); s._lg = L; return L
 def molde(n): _M[n] = _M.get(n) or Molde(n); return _M[n]
 def moldes(): return sorted({a[:-4] for d in LUGARES if os.path.isdir(d) for a in os.listdir(d) if a.endswith(".npz")})
 # ---- medidas: as do molde, no formato que poses, golpes e câmera já entendem
@@ -138,7 +145,9 @@ class Boneco:
     """ficha -> mesma interface do Personagem (m, md, nos), mais folha de textura, rosto com morfos e molas."""
     boneco = True
     def __init__(s, ficha, g=10):
-        s.f = f = dict(ficha); s.nome = f.get("nome", "x"); s.g = g; b = s.b = molde(f["molde"]); s.md = md = Medidas(b, f); s.correntes = []; s.cam_rosto = None; s.robo = False
+        f = dict(ficha); liso = f.get("manequim") and f["manequim"] != "roupa"
+        if liso: f = {**{k: v for k, v in f.items() if k not in ("armadura", "pinta", "cabelo")}, "molde": "rapaz", "roupa": dict(baixo=dict(molde="elegante"))}   # manequim: corpo neutro, sempre o mesmo
+        s.f = f; s.nome = f.get("nome", "x"); s.g = g; b = s.b = molde(f["molde"]); s.md = md = Medidas(b, f); s.correntes = []; s.cam_rosto = None; s.robo = False
         cab = f.get("cabelo"); cab = dict(tipo=cab) if isinstance(cab, str) else dict(cab or {}); s.cab = cab; ruim = [k for k in (f.get("roupa") or {}) if k not in ("cima", "baixo", "pes", "acess", "bermuda", "extras")]
         if ruim: raise SystemExit(f'{s.nome}: no boneco de molde a roupa se escreve com cima, baixo, pes, acess, bermuda e extras (achei {", ".join(ruim)})')
         r = s.r = {k: (dict(molde=v) if isinstance(v, str) else dict(v)) for k, v in (f.get("roupa") or {}).items() if k in ("cima", "baixo", "pes", "acess", "bermuda")}
@@ -147,6 +156,7 @@ class Boneco:
             q = b
             if t.startswith("cabelo") or t == "costas": q = molde(cab["tipo"]) if cab.get("tipo") else b
             elif t in ("cima", "baixo", "pes", "acess"): q = molde(r[t]["molde"]) if r.get(t, {}).get("molde") else molde(r["cima"]["molde"]) if t == "acess" and r.get("cima", {}).get("molde") else b
+            if liso and t not in LISO: continue
             if t in q.partes and not r.get(t, {}).get("sem"): s.fonte[t] = q
         s.js, L, s.fx = [], [], {}; s.jx = {}; s.rosto_i = None; morf = []; n0 = 0
         for t in ("face", "boca", "iris", "branco", "luz", "cilio", "linha", "sobr", "pele", "cima", "baixo", "pes", "acess", "costas", "cabelo0", "cabelo1", "cabelo2"):
@@ -154,10 +164,12 @@ class Boneco:
             q = s.fonte[t]; e = q.parte(t); v, n, B, W = s._canon(q, e, t); k = len(v); m = Malha.__new__(Malha); m.v, m.n, m.f = v.astype("f4"), n.astype("f4"), e["f"].astype("i4"); m.r = np.concatenate([e["u"], np.zeros((k, 1))], 1).astype("f4"); m.c = np.ones((k, 4), "f4"); m.c[:, 3] = TI[t] / 255; m.m = np.full(k, MAT["boneco"], "f4"); m.g = np.full(k, dict(cima=3, baixo=4, pes=5, acess=6, costas=7).get(t, 7 if t.startswith("cabelo") else 1), "f4"); m.b, m.w = B.astype("u2"), W.astype("f4"); s.fx[t] = (n0, n0 + k); L.append(m); n0 += k
             if t in ROSTO: morf.append(e["d"] if e["d"] is not None else np.zeros((len(b.morfos), k, 3)))
         s.nr = s.fx["sobr" if "sobr" in s.fx else "face"][1]; s.nr = max(b_ for t, (a_, b_) in s.fx.items() if t in ROSTO); s.morf = np.concatenate(morf, 1) * md.k["cabeca"]; s.im = {n: i for i, n in enumerate(b.morfos)}; s.nos = NO + NX + len(s.js); s.m = junta(L); s.m.g = s.m.g + g; s._sobr(); s.v0 = s.m.v[:s.nr].astype(float).copy(); s._rosto_base(); s._molas_pronto(); s.partes = []; n1 = len(s.m.v)
-        for e in (f.get("roupa") or {}).get("extras", []): AC.extra(s, e)
-        if f.get("armadura"): AC.armadura(s, dict(modelo=f["armadura"]) if isinstance(f["armadura"], str) else f["armadura"])
+        AC.veste(s); liso and _camiseta(s)
+        for e in [dict(tipo="cinto", z=.122)] if liso else (f.get("roupa") or {}).get("extras", []): AC.extra(s, e)
+        if f.get("armadura") and not liso: AC.armadura(s, dict(modelo=f["armadura"]) if isinstance(f["armadura"], str) else f["armadura"])
         for q in s.partes: q.g[:] = q.g + g
         if s.partes: s.m = junta([s.m, *s.partes])
+        if f.get("manequim"): l = s.m.c[n1:, :3] @ np.array([.3, .59, .11]); s.m.c[n1:, :3] = (.70 + .24 * l)[:, None]; s.m.m[n1:][s.m.m[n1:] != MAT["luz"]] = MAT["tecido"]
     por, _painel = Personagem.por, Personagem._painel
     def _junta(s, q, j, t):
         """Índice do osso (estúdio, extra ou mola) para a junta j do molde q."""
@@ -170,23 +182,26 @@ class Boneco:
     def _afim(s, q):
         """Por junta do molde q: (A, origem, destino) que leva o molde para o esqueleto do estúdio em pose T."""
         if (q.nome, s.nome) in getattr(s, "_af", {}): return s._af[q.nome, s.nome]
-        md, k = s.md, s.md.k; P = q.P; n = len(P); A = np.tile(np.eye(3), (n, 1, 1)); T = np.zeros((n, 3)); ok = np.zeros(n, bool); p = q.p; y0 = p("leftUpperLeg")[1]; hx = p("hips")[0]
+        md, k = s.md, s.md.k; P = q.P; n = len(P); A = np.tile(np.eye(3), (n, 1, 1)); T = np.zeros((n, 3)); ok = np.zeros(n, bool); p = q.p; y0 = p("leftUpperLeg")[1]; hx = p("hips")[0]; B = s.b; outro = q is not B; LB, LQ = (B.larg(), q.larg()) if outro else (None, None); rz_ = lambda o: lim(LB[o] / LQ[o], .6, 1.6) if outro else 1.0   # roupa de outro molde: ajusta no corpo de quem veste
+        if outro: zq = [p(c)[2] for c in ("leftUpperLeg", "spine", "chest", "neck", "head")]; zb = [md.z_coxa, md.z_barriga, md.z_peito, md.z_pesc, md.P[O["cabeca"]][2]]; inc = [(zb[i + 1] - zb[i]) / max(zq[i + 1] - zq[i], .01) for i in range(4)]
+        def tronco(j, o, kx, ky): i = ("quadril", "barriga", "peito", "pescoco").index(o); (bx, bc, bd), (ax, ac, ad) = LB[o], LQ[o]; rx_, ry_ = lim(bx / ax, .6, 1.6), lim(bd / ad, .6, 1.6); yb = B.p(("hips", "spine", "chest", "neck")[i])[1] - B.p("leftUpperLeg")[1]; A[j] = np.diag([kx * rx_, ky * ry_, inc[i]]); T[j] = (0, yb + ky * (bc - yb) + ky * ry_ * (P[j][1] - y0 - ac), zb[i] + (P[j][2] - zq[i]) * inc[i])
         def osso(a, de, para, alvo, comp, gr): d = norm(P[q.h[para]] - P[q.h[de]]); R = _de_para(d, alvo); u = np.array(alvo, float); S_ = np.eye(3) * gr + np.outer(u, u) * (comp - gr); return S_ @ R
         for j, o in q.M.items():
             ok[j] = True; l = o[-1]; a = LADO.get(l); x = -1 if l == "E" else 1
-            if o in ("quadril", "barriga"): A[j] = np.diag([k["bacia"] if o == "quadril" else k["cintura"] * (.5 + .5 * k["tronco"]), .5 + .5 * k["tronco"], 1]); T[j] = (0, P[j][1] - y0, md.z_coxa + P[j][2] - p("leftUpperLeg")[2])
+            if outro and o in ("quadril", "barriga", "peito", "pescoco"): tronco(j, o, *dict(quadril=(k["bacia"], .5 + .5 * k["tronco"]), barriga=(k["cintura"] * (.5 + .5 * k["tronco"]), .5 + .5 * k["tronco"]), peito=(k["tronco"] * .5 + k["ombro"] * .5, k["tronco"]), pescoco=(k["pescoco"],) * 2)[o])
+            elif o in ("quadril", "barriga"): A[j] = np.diag([k["bacia"] if o == "quadril" else k["cintura"] * (.5 + .5 * k["tronco"]), .5 + .5 * k["tronco"], 1]); T[j] = (0, P[j][1] - y0, md.z_coxa + P[j][2] - p("leftUpperLeg")[2])
             elif o == "peito": A[j] = np.diag([k["tronco"] * .5 + k["ombro"] * .5, k["tronco"], 1]); T[j] = (0, P[j][1] - y0, md.z_coxa + P[j][2] - p("leftUpperLeg")[2])
             elif o == "pescoco": A[j] = np.diag([k["pescoco"], k["pescoco"], 1]); T[j] = md.P[O[o]]
-            elif o == "cabeca": A[j] = np.eye(3) * k["cabeca"] * s.b.p("head")[2] / s.b.p("head")[2]; T[j] = md.P[O[o]]
+            elif o == "cabeca": A[j] = np.eye(3) * k["cabeca"] * rz_("cabeca"); T[j] = md.P[O[o]]
             elif o[:4] == "olho": A[j] = np.eye(3) * k["cabeca"]; T[j] = md.P[O["cabeca"]] + (P[j] - p("head")) * k["cabeca"]
-            elif o[:4] == "clav": A[j] = np.diag([md.x_ombro / max(abs(p(a + "UpperArm")[0] - hx), 1e-6), k["tronco"], k["tronco"]]); T[j] = md.clav[l]
-            elif o[:5] == "braco": A[j] = osso(j, a + "UpperArm", a + "LowerArm", (x, 0, 0), md.bra / np.linalg.norm(p(a + "UpperArm") - p(a + "LowerArm")), k["braco"]); T[j] = md.P[O[o]]
-            elif o[:9] == "antebraco": A[j] = osso(j, a + "LowerArm", a + "Hand", (x, 0, 0), md.ante / np.linalg.norm(p(a + "Hand") - p(a + "LowerArm")), k["braco"] * .9 + .1); T[j] = md.P[O[o]]
-            elif o[:3] == "mao" or o[:4] == "dedo": A[j] = np.eye(3) * k["mao"]; T[j] = md.P[O["mao" + l]] + (P[j] - p(a + "Hand")) * k["mao"]
-            elif o[:4] == "coxa": A[j] = osso(j, a + "UpperLeg", a + "LowerLeg", (0, 0, -1), md.coxa / np.linalg.norm(p(a + "UpperLeg") - p(a + "LowerLeg")), k["perna"]); T[j] = md.P[O[o]]
-            elif o[:6] == "canela": A[j] = osso(j, a + "LowerLeg", a + "Foot", (0, 0, -1), md.canela / np.linalg.norm(p(a + "Foot") - p(a + "LowerLeg")), k["perna"]); T[j] = md.P[O[o]]
-            elif o[:2] == "pe": A[j] = np.eye(3) * k["pe"]; T[j] = md.P[O[o]]; A[j][2, 2] = md.torn / max(P[j][2] - (q.partes["pes"]["lo"][2] if "pes" in q.partes else 0), .02)
-            elif o[:5] == "ponta": A[j] = np.eye(3) * k["pe"]; i = q.h[a + "Foot"]; T[j] = md.P[O["pe" + l]] + (P[j] - P[i]) * k["pe"] * (1, 1, md.torn / max(P[i][2] - (q.partes["pes"]["lo"][2] if "pes" in q.partes else 0), .02) / k["pe"]); A[j][2, 2] = md.torn / max(P[i][2] - (q.partes["pes"]["lo"][2] if "pes" in q.partes else 0), .02)
+            elif o[:4] == "clav": A[j] = np.diag([md.x_ombro / max(abs(p(a + "UpperArm")[0] - hx), 1e-6), k["tronco"] * (lim(LB["peito"][2] / LQ["peito"][2], .6, 1.6) if outro else 1), k["tronco"] * (inc[2] if outro else 1)]); T[j] = md.clav[l]
+            elif o[:5] == "braco": A[j] = osso(j, a + "UpperArm", a + "LowerArm", (x, 0, 0), md.bra / np.linalg.norm(p(a + "UpperArm") - p(a + "LowerArm")), k["braco"] * rz_("braco")); T[j] = md.P[O[o]]
+            elif o[:9] == "antebraco": A[j] = osso(j, a + "LowerArm", a + "Hand", (x, 0, 0), md.ante / np.linalg.norm(p(a + "Hand") - p(a + "LowerArm")), (k["braco"] * .9 + .1) * rz_("antebraco")); T[j] = md.P[O[o]]
+            elif o[:3] == "mao" or o[:4] == "dedo": km = k["mao"] * rz_("mao"); A[j] = np.eye(3) * km; T[j] = md.P[O["mao" + l]] + (P[j] - p(a + "Hand")) * km
+            elif o[:4] == "coxa": A[j] = osso(j, a + "UpperLeg", a + "LowerLeg", (0, 0, -1), md.coxa / np.linalg.norm(p(a + "UpperLeg") - p(a + "LowerLeg")), k["perna"] * rz_("coxa")); T[j] = md.P[O[o]]
+            elif o[:6] == "canela": A[j] = osso(j, a + "LowerLeg", a + "Foot", (0, 0, -1), md.canela / np.linalg.norm(p(a + "Foot") - p(a + "LowerLeg")), k["perna"] * rz_("canela")); T[j] = md.P[O[o]]
+            else:   # pé e ponta
+                i = q.h[a + "Foot"]; ez = md.torn / max(P[i][2] - (q.partes["pes"]["lo"][2] if "pes" in q.partes else 0), .02); (bw, bc, bd), (aw, ac, ad) = (LB["pe"], LQ["pe"]) if outro else ((1, 0, 1), (1, 0, 1)); ex, ey = k["pe"] * lim(bw / aw, .6, 1.6), k["pe"] * lim(bd / ad, .6, 1.6); A[j] = np.diag([ex, ey, ez]); T[j] = md.P[O["pe" + l]] + (P[j] - P[i]) * (ex, ey, ez) + [0, k["pe"] * bc - ey * ac, 0]
         for j in range(n):   # o resto acompanha o pai
             if not ok[j]: pi = q.pais[j]; A[j] = A[pi] if pi >= 0 else np.eye(3); T[j] = T[pi] + A[pi] @ (P[j] - P[pi]) if pi >= 0 else P[j]; ok[j] = True
         s.__dict__.setdefault("_af", {})[q.nome, s.nome] = (A, P, T); return s._af[q.nome, s.nome]
@@ -344,11 +359,39 @@ def _raster(P, U, F, w, h):
 def mapa(s, t):
     """(h, w, 3) posição em pose T de cada pixel da parte t, e onde existe corpo."""
     a, b = s.fx[t]; f = s.m.f; F = f[(f[:, 0] >= a) & (f[:, 0] < b)] - a; _, _, w, h = TILES[t]; return _raster(s.m.v[a:b].astype(float), np.mod(s.m.r[a:b, :2].astype(float), 1.0000001), F.astype("i8"), w, h)
+LISO = ("face", "boca", "iris", "branco", "cilio", "linha", "sobr", "pele", "baixo", "pes")   # partes do manequim
+def _gola(x, z, md): return (x < md.x_ombro + .42 * md.bra) & (z < md.z_pesc - .020 + .012 * np.clip(x / .06, 0, 1)) & (z > md.z_coxa + .02)
+def _camiseta(s):
+    """A camiseta do manequim: o tronco cresce um dedo, liso."""
+    a, b = s.fx["pele"]; v = s.m.v; x, z = np.abs(v[a:b, 0]), v[a:b, 2]; v[a:b] += s.m.n[a:b] * (.010 * _gola(x, z, s.md) * np.clip((z - s.md.z_coxa - .08) / .08, 0, 1))[:, None]
+def _manequim(s, t, im):
+    """Tudo branco: guarda só o desenho de luz e sombra. No corpo, um risco claro marca cada junta."""
+    o = im.copy(); liso = s.f["manequim"] != "roupa"; md = s.md; junta_ = t == "pele" or liso and t == "baixo"; a, b = dict(pele=(.915, 0), face=(.855, .075), branco=(.80, .14), boca=(.50, .25), iris=(.62, .22), luz=(.95, 0), cilio=(.48, .1), linha=(.48, .1), sobr=(.48, .1)).get(t, (0, 0))
+    if not a and not (liso and t == "baixo"): l = im[..., :3].astype("f4") @ np.array([.3, .59, .11], "f4") / 255; w = im[..., 3] > 127; r = max(float(np.percentile(l[w], 90)) if w.any() else 1, .04); o[..., :3] = np.clip((.60 + .30 * np.clip(l / r, 0, 1.1))[..., None] * np.array([1, 1.004, 1.012]) * 255, 0, 255).astype("u1"); return o
+    q = np.full(im.shape[:2], .86) if t == "baixo" else a + b * (im[..., :3].astype("f4") @ np.array([.3, .59, .11], "f4") / 255)
+    if junta_:
+        M, K = mapa(s, t); x, z = np.abs(M[..., 0]), M[..., 2]; br = z > md.z_ombro - .12; pn = ~br | (x < md.x_ombro * .9); risco = np.zeros(z.shape, bool); g = _gola(x, z, md) & liso; q = np.where(g & (K > 0), .86, q); o[..., 3] = 255 if t == "pele" else o[..., 3]
+        L = [(x - md.x_ombro - md.bra, br), (x - md.x_ombro - md.bra - md.ante, br), (z - md.z_coxa + md.coxa, pn), (z - md.z_barriga - .01, pn & (z < md.z_ombro - .1))] + ([] if liso else [(z - md.z_pesc - .012, x < md.x_ombro * .6), (z - md.torn - .012, pn)])
+        if liso: L += [(x - md.x_ombro - .42 * md.bra, br), (z - md.z_pesc + .020 - .012 * np.clip(x / .06, 0, 1), x < md.x_ombro * .6), (x - md.x_ombro + .004, br)]
+        for c, onde in L: risco |= onde & (np.abs(c) < .0026)
+        q = np.where(risco & (K > 0), .62, q)
+    o[..., :3] = np.clip(q[..., None] * np.array([1, 1.004, 1.012]) * 255, 0, 255).astype("u1"); return o
+PANO = (34, 36, 46)   # cor com que a camiseta e a bermuda vêm pintadas no molde
+def _tronco(M, K, md):
+    """Onde ficam a bermuda e a camiseta de baixo: (bermuda, camiseta, altura da barra)."""
+    x, z = np.abs(M[..., 0]), M[..., 2]; base = md.z_coxa - .46 * md.coxa; q = (K > 0) & (z > base) & (z < md.z_coxa + .17); return q, (K > 0) & ~q & (z > base) & (x < md.x_ombro + .005) & (z < md.z_ombro - .035 - .045 * np.exp(-(x / .055) ** 2)), base
 def _bermuda(s, im):
-    """Todo boneco veste bermuda por baixo da saia ou da calça. Não tem opção para tirar."""
-    M, K = mapa(s, "pele"); md = s.md; z = M[..., 2]; bra = np.abs(M[..., 0]) > md.x_ombro + .02; base = md.z_coxa - .46 * md.coxa; q = (K > 0) & (z > base) & (z < md.z_coxa + .17) & ~bra; c = np.array(cor(s.r.get("bermuda", {}).get("cor", "#22242e"))[:3], "f4") * 255; o = im.copy(); v = 1 - .25 * np.clip(1 - (z - base) / .012, 0, 1)
+    """Todo boneco veste bermuda e camiseta por baixo da roupa. Não tem opção para tirar."""
+    M, K = mapa(s, "pele"); md = s.md; z = M[..., 2]; q, ca, base = _tronco(M, K, md); cb_ = s.r.get("bermuda", {}).get("cor", "#22242e"); c = np.array(cor(cb_)[:3], "f4") * 255; o = im.copy(); v = 1 - .25 * np.clip(1 - (z - base) / .012, 0, 1); vazio = (im[..., 3] < 128) & (K > 0) if s.fonte.get("cima") is not s.b else np.zeros(z.shape, bool)
+    if vazio.any(): bom = (im[..., 3] > 200) & (K > 0) & (im[..., 0] > 150) & (im[..., 0].astype(int) - im[..., 2] > 12); o[vazio, :3] = np.median(im[bom][:, :3], 0) if bom.any() else 200; o[vazio, 3] = 255   # o molde não desenha a pele que a roupa dele esconde
+    ca &= vazio | (np.abs(im[..., :3].astype(int) - PANO).max(2) < 16) & (im[..., 3] > 128); o[ca, :3] = np.clip(c, 0, 255).astype("u1")
     if s.f.get("armadura"): q2 = (K > 0) & (z < md.z_pesc - .010) & (np.abs(M[..., 0]) < md.x_ombro + md.bra + md.ante - .012); o[q2, :3] = np.array(cor(s.r.get("cima", {}).get("cor") or s.r.get("baixo", {}).get("cor") or "#20242e")[:3]) * 205; o[q2, 3] = 255   # malha de corpo inteiro sob a armadura
     o[q, :3] = np.clip(c * v[q][:, None], 0, 255).astype("u1"); o[q, 3] = 255; return o
+def veste_molde(arq):
+    """Pinta camiseta e bermuda na pele guardada no molde: o corpo nunca existe sem roupa, nem no arquivo."""
+    z = dict(np.load(arq)); n = arq; _M.pop(n, None); s = Boneco(dict(nome="m", molde=n)); M, K = mapa(s, "pele"); im = s.b.img("pele").copy(); q, ca, _ = _tronco(M, K, s.md); ca &= (im[..., 0] > 150) & (im[..., 0].astype(int) - im[..., 2] > 4); k = (q | ca) & (im[..., 3] > 0)
+    from PIL import Image
+    im[k, :3] = PANO; b = io.BytesIO(); Image.fromarray(im).save(b, "WEBP", quality=90, method=6, exact=True); z["pele_img"] = np.frombuffer(b.getvalue(), "u1"); _M.pop(n, None); np.savez_compressed(arq, **z)
 def _rampa(im, c, forte=1.0, ref=None, c2=None, alvo=.80):
     """Troca a cor guardando o desenho: luz e sombra viram variações da cor nova."""
     a = im[..., 3:] / 255.0; x = im[..., :3].astype("f4") / 255; l = x @ np.array([.3, .59, .11], "f4"); w = a[..., 0] > .5; r = ref or (float(np.percentile(l[w], 72)) if w.any() else .7); k = l / max(r, .05); k = np.where(k > 1, 1 + np.minimum(k - 1, 1.5) * .30, k) if r > .25 else .55 + .45 * np.clip(k, 0, 2.4) ** .6; suja = lambda q: np.array(cor(q)[:3], "f4") * .90 + float(np.dot(cor(q)[:3], (.3, .59, .11))) * .10 + .008; co = suja(c) * np.ones((*l.shape, 3), "f4")
@@ -372,9 +415,10 @@ def folha(s):
         else: im = _tinge(im, tint)
         if t in ("face", "pele") and pele: im = _pele(im, pele)
         if t not in VAZADOS and not t.startswith("cabelo"): im = im if t in ("cima", "baixo", "pes", "acess", "pele", "boca", "iris") else np.dstack([im[..., :3], np.full(im.shape[:2], 255, "u1")])
-        if t == "pele": im = _bermuda(s, im)
+        if f.get("manequim"): im = _manequim(s, t, im)
+        elif t == "pele": im = _bermuda(s, im)
         F[y:y + h, x:x + w] = im
-    return AC.pinta(s, F)
+    return F if f.get("manequim") else AC.pinta(s, F)
 def _tinge(im, c): o = im.copy(); o[..., :3] = np.clip(im[..., :3] * np.asarray(c, "f4"), 0, 255).astype("u1"); return o
 PELES = dict(clara=(1.0, .955, .92), rosada=(1.0, .93, .90), media=(.93, .80, .68), dourada=(.96, .84, .66), morena=(.80, .62, .48), negra=(.54, .385, .30), retinta=(.38, .27, .225), azul=(.60, .74, .98), verde=(.66, .88, .62), cinza=(.74, .76, .82), roxa=(.76, .64, .96), vermelha=(.95, .46, .42))
 def _pele(im, c):

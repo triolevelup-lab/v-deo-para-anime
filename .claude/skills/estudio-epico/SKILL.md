@@ -89,6 +89,9 @@ Parou no tempo? Rode de novo: continua de onde estava. Mudou um plano? Só ele �
 | "quero um robô", "uma armadura", "uma moto", "uma nave" | veja "Modelos do Sculta" em `references/catalogo.md`; `$E modelo <nome>` faz a foto para aprovar |
 | "essa animação está dura", "quero outro golpe" | `$E movimento` lista os movimentos reais, `$E movimento voadora,giratorio` mostra a tira; use `a.faz(...)` |
 | "cria um personagem", manda foto de um desenho | ficha nova, `$E elenco`, ajuste, `guardar` |
+| "quero criar os personagens eu mesmo", "manda o criador" | `$E criador` faz uma página só, que abre sem internet no celular e no computador, com o mesmo desenho dos vídeos |
+| "manda um manequim", "um boneco branco para animar" | `$E criador --manequim` põe ao lado o `manequim-branco.glb`, com ossos, rosto e 10 movimentos |
+| cola uma ficha do criador (texto entre `{ }`) | é a ficha de `f.ator`: use como veio, rode `$E elenco` e guarde em `personagens/` |
 | manda um `.vrm` (VRoid Studio) | `$E molde arquivo.vrm nome --filme estudio/<filme>` e `molde="nome"` na ficha |
 | "estilo Roblox", "boneco de bloco" | `corpo="bloco"` na ficha, sem `molde`; o resto é igual |
 | "o fundo está vazio", "quero cerejeiras", "rua de noite" | `c.cidade(vida=, arvores=)`, `letreiro=`, `c.enfeite`, `c.luz`, `vento=` no clima (catálogo, Lugares; direção, parte 12) |

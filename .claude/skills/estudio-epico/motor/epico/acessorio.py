@@ -87,9 +87,22 @@ def extra(P, e):
     elif t == "espada_costas": b = em(anel(P, md.z_peito + .05, folga=0), ang=-90); q = junta(SC_ou(e, c, c2)); por(q.move(b + [.11, -.035, .24], ry(.75) @ rx(PI)).pinta(osso=O["peito"]), 58)
     elif t == "asas":
         b = em(anel(P, md.z_peito + .08, folga=0), ang=-90)
-        for x in (-1, 1): P._painel(f"asa{x}", [b + [x * .04, -.01, .02], b + [x * .22, -.06, .15], b + [x * .46, -.10, .24], b + [x * .72, -.14, .20]], .52, 4, c, 60, "peito", eixo=(x * .1, -.1, -1), c2=c2)
+        for x in (-1, 1): _asa(P, x, b, c, c2)
     elif t == "rabo_animal": b = em(anel(P, z + .03, folga=0), ang=-90); P._painel("rabo", [b + [-.022, -.004, 0], b + [.022, -.004, 0]], .62, 6, c, 61, "quadril", eixo=(0, -1, -.25), c2=c2)
     elif t == "brinco": V = _vs(P, so=("face",)); k = np.abs(V[:, 2] - H[2] - .045 * cb) < .012; xo = float(np.abs(V[k, 0]).max()); [por(esfera(.007, (x * xo, float(V[k][np.argmax(np.abs(V[k, 0]))][1]), H[2] + .030 * cb), 2, c=c, mat="metal", aux=.1, osso=cab), 62) for x in (-1, 1)]
+def _asa(P, x, b, c, c2, fil=4):
+    """Asa de penas: um braço arqueado, três fileiras de penas em leque e uma corrente para balançar."""
+    arco = lambda u: b + spline(u, [(0, np.array([x * .035, -.020, -.02])), (.30, np.array([x * .170, -.085, .17])), (.64, np.array([x * .380, -.130, .25])), (1, np.array([x * .560, -.150, .15]))])
+    def rumo(u): a = .10 + 1.02 * u ** 1.5; return norm(np.array([x * math.sin(a), -.10, -math.cos(a)]))
+    comp = lambda u: .30 + .40 * u ** 1.1; cl = np.asarray(cor(c), float); pt = np.asarray(cor(c2 or c), float); nc = 4; Q = np.stack([[arco(a / (nc - 1)) + rumo(a / (nc - 1)) * comp(a / (nc - 1)) * f / fil for a in range(nc)] for f in range(fil + 1)]); i0 = P.nos; P.nos += nc * (fil + 1); P.correntes.append(dict(nome=f"asa{x}", P=Q.copy(), pai=O["peito"], i0=i0, fechado=False)); L = []
+    def prende(m, u, t):
+        a = np.clip(u, 0, 1) * (nc - 1); i = np.minimum(a.astype(int), nc - 2); fa = a - i; q = np.clip(t, 0, 1) * fil; j = np.minimum(q.astype(int), fil - 1); fq = q - j; m.b = np.stack([i0 + j * nc + i, i0 + j * nc + i + 1, i0 + (j + 1) * nc + i, i0 + (j + 1) * nc + i + 1], 1).astype(m.b.dtype); m.w = np.stack([(1 - fa) * (1 - fq), fa * (1 - fq), (1 - fa) * fq, fa * fq], 1).astype("f4"); P.por(m, 60)
+    perfil = ((0, .30), (.12, .72), (.34, 1.0), (.62, 1.0), (.82, .80), (.94, .46), (1, .10))
+    for n, k, larg, fora, clar in ((15, 1.0, .036, .0, 0), (13, .56, .032, .011, 1), (11, .30, .028, .020, 2)):
+        for i in range(n):
+            u = .05 + .95 * i / (n - 1); d = rumo(u); nr = np.array([x * .22, 1.0, 0]); nr = norm(nr - d * (nr @ d)); la = np.cross(nr, d); l = comp(u) * k * (1 - .05 * (i % 2)); o = arco(u) - nr * (fora + .0035 * (i % 2)); R = np.stack([la, nr, d], 1)
+            C = np.array([o + d * l * q - nr * .05 * l * q * q for q, _ in perfil]); m = loft(C, np.array([(larg * (.8 + .5 * u) * w, .0035) for _, w in perfil]), 6, R=[R] * len(perfil), c=c, mat="tecido"); t = np.clip((m.v - o) @ d / l, 0, 1); mi = (np.clip((t - .42) / .30, 0, 1) if clar == 0 else np.clip((t - .70) / .2, 0, 1) * .5)[:, None]; m.c[:, :3] = (cl * (1 - mi) + pt * mi) * (1 - .05 * (i % 2)); prende(m, np.full(len(m.v), u), t * l / comp(u))
+    U = np.linspace(0, 1, 12); m = tubo([arco(u) for u in U], [(.021 - .012 * u, .017 - .009 * u) for u in U], 8, c=c, mat="tecido"); D = np.array([arco(u) for u in U]); prende(m, U[np.argmin(np.linalg.norm(m.v[:, None] - D[None], axis=2), 1)], np.zeros(len(m.v)))
 def SC_ou(e, c, c2): return [SC.modelo(e["modelo"])] if e.get("modelo") else espada(c=c if "cor" in e else "#cfd6e4", c2=c2)
 def ext(P):
     """Meia-largura (x, y) de cada parte do corpo, com a roupa: é o que a armadura precisa cobrir."""
@@ -121,6 +134,23 @@ def armadura(P, q):
     SC.acomoda([w for w, _, _ in corpo], L, md)
     for w, a, b in corpo: P.m.v[a:b] = w.v
     P.partes += [m for m, _ in L]
+def veste(P):
+    """Roupa de um molde no corpo de outro: o que furaria o pano entra para baixo dele, e o que o pano tapa por inteiro nem é desenhado."""
+    from scipy.spatial import cKDTree
+    nb = len(P.P0) - len(P.js)
+    for alvo, panos in (("baixo", ("cima",)), ("pele", ("cima", "baixo", "pes"))):
+        if alvo not in P.fx: continue
+        a, b = P.fx[alvo]; A = cKDTree(P.m.v[a:b]); V, N, S = [], [], []
+        for t in panos:
+            if t not in P.fx or P.fonte[t] is P.fonte[alvo]: continue
+            c, d = P.fx[t]; F = P.m.f[(P.m.f[:, 0] >= c) & (P.m.f[:, 0] < d)]; im = P.fonte[t].img(t); h, w = im.shape[:2]; uv = np.mod(P.m.r[F][..., :2].mean(1), 1.0); op = im[np.minimum((uv[:, 1] * h).astype(int), h - 1), np.minimum((uv[:, 0] * w).astype(int), w - 1), 3] > 128   # furo desenhado no pano não conta
+            T = P.m.v[F].astype(float); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(n, axis=1); ok = (ar > 1e-9) & op; n[ok] /= ar[ok, None]; D, i = A.query(T.mean(1), distance_upper_bound=.10); ok &= np.isfinite(D); ok[ok] &= (n[ok] * P.m.n[a:b][i[ok]]).sum(1) > .2; q, k = SC.pontos(T[ok], n[ok], ar[ok]); V += q; N += k   # só a face de fora do pano
+            preso = np.where(P.m.b[F] >= nb, P.m.w[F], 0).sum((1, 2)) < .6; S += [np.full(len(x), y) for x, y in zip(q, preso[ok])]
+        if not V: continue
+        V, N, S = (np.concatenate(x) for x in (V, N, S)); nv = P.m.n[a:b]; P.m.v[a:b] = v = SC.entra(P.m.v[a:b], V, N, .004, nv, .085)
+        if not S.any(): continue
+        V, N = V[S], N[S]; D, I = cKDTree(V).query(v, k=40, distance_upper_bound=.05); bom = np.isfinite(D); I = np.minimum(I, len(V) - 1); bom &= (N[I] * nv[:, None]).sum(2) > .2; r = np.arange(len(v)); i = I[r, bom.argmax(1)]; w = v - V[i]; h = (w * N[i]).sum(1); cob = bom.any(1) & (np.linalg.norm(w - h[:, None] * N[i], axis=1) < .012) & (h < .01)
+        meu = (P.m.f[:, 0] >= a) & (P.m.f[:, 0] < b); F = P.m.f[meu] - a; beira = np.zeros(len(v), bool); beira[F[~cob[F].all(1)]] = True; some = np.zeros(len(P.m.f), bool); some[np.where(meu)[0]] = cob[F].all(1) & ~beira[F].any(1); P.m.f = P.m.f[~some]
 def _justa(P):
     """Moletom, manga larga e saia viram malha justa por baixo da armadura."""
     md, k = P.md, P.md.k; xo, yo = md.x_ombro, md.P[O["bracoD"]][1]

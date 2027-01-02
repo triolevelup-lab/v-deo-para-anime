@@ -40,7 +40,8 @@ void main(){
  else if(k==30){int q=int(aux*255.+.5);vec4 T=uTile[q];vec2 f=fract(vR.xy),pa=.75/(T.zw*vec2(2048.,2560.));vec4 t=textureGrad(uBon,vec3(T.xy+clamp(f,pa,1.-pa)*T.zw,vR.z),dFdx(vR.xy)*T.zw,dFdy(vR.xy)*T.zw);bool vz=q==7||q==10||q==11||q==13||q==15;
   if(t.a<(vz?fract((float(uSub)+.5)/float(uNSub)+.37*mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),4.)/float(uNSub))*.92+.04:.42))discard;
   A=lin(t.rgb)*vC.rgb;E=A*max(vC.r-1.,0.)*.9;ro=.9;sp=.02;li=1.;ti=1.;
-  if(q==0){ti=6.;li=.55;}else if(q==1){ti=2.;ro=.6;sp=.03;li=.8;}else if(q>=8&&q<=15&&q!=12){ti=6.;li=0.;if(q==8||q==13||q==14)ti=7.;}else if(q==7)li=.3;
+  bool neutra=q<2&&min(t.r,min(t.g,t.b))>.45&&max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b))<.035; // pano ou manequim pintado na pele não cora
+  if(neutra){}else if(q==0){ti=6.;li=.55;}else if(q==1){ti=2.;ro=.6;sp=.03;li=.8;}else if(q>=8&&q<=15&&q!=12){ti=6.;li=0.;if(q==8||q==13||q==14)ti=7.;}else if(q==7)li=.3;
   if(q==5||q==6||q==16||q==7){float l=lum(A);float b=dot(N,normalize(V+vec3(0.,0.,.62)));float w=no(vec3(vR.x*60.,1.,vR.y*2.));float h=smoothstep(.86,.90,b+.07*(w-.5))*smoothstep(.985,.95,b+.05*(w-.5));A=mix(A,A*1.55+.035,h*.62);li=.42;}}
  else if(k==31){vec3 q=folhas(vR.xy,vR.z);if(q.x<.5)discard;A*=(.82+.34*q.y)*(1.-.10*q.z);N=normalize(N);float tr=pow(max(dot(-V,uSolM),0.),2.);E+=A*vec3(1.1,1.15,.4)*.30*tr*(.4+.6*q.y);ro=.8;sp=.0;ti=3.;li=.0;}
  else if(k==32){A*=mix(.72,1.22,vR.z);ro=.9;sp=.0;ti=3.;li=.0;}
