@@ -21,6 +21,11 @@ function esqueleto(P) {
   P.correntes.forEach((c, i) => { const nf = c.P.length, n = c.P[0].length; for (let f = 0; f < nf; f++) for (let a = 0; a < n; a++) poe(c.i0 + f * n + a, `Pano${i + 1}_${a + 1}_${f + 1}`, f ? ix[c.i0 + (f - 1) * n + a] : ix[c.pai], c.P[f][a]); }); return { L, ix };
 }
 const ANIMAR = { b_calmo: "Parado", c_normal: "Andar", c_confiante: "Andar confiante", c_correr: "Correr", acena: "Acenar", comemora: "Comemorar", danca: "Dançar", explica: "Explicar", b_guarda: "Guarda de luta", kata: "Golpes" };
+/** Um arquivo só dentro de um .zip, sem comprimir. */
+async function zip(nome, blob) {
+  const d = new Uint8Array(await blob.arrayBuffer()), n = new TextEncoder().encode(nome), c = crc32(d), l = [0x14, 0, 0, 8, 0, 0, 0, 0, 0x21, 0], u4 = x => [x & 255, x >>> 8 & 255, x >>> 16 & 255, x >>> 24 & 255], u2 = x => [x & 255, x >>> 8 & 255], meio = [...l, ...u4(c), ...u4(d.length), ...u4(d.length), ...u2(n.length), 0, 0];
+  const a = [0x50, 0x4B, 3, 4, ...meio, ...n], b = [0x50, 0x4B, 1, 2, 0x14, 0, ...meio, ...Array(14).fill(0), ...n], f = [0x50, 0x4B, 5, 6, 0, 0, 0, 0, 1, 0, 1, 0, ...u4(b.length), ...u4(a.length + d.length), 0, 0]; return new Blob([Uint8Array.from(a), d, Uint8Array.from(b), Uint8Array.from(f)], { type: "application/zip" });
+}
 /** O personagem inteiro num arquivo .glb: malha, cores, ossos, expressões e movimentos. */
 /* na pose de repouso a sola encosta no chão (sobe) */
 async function fazGLB(f, o = {}) {
