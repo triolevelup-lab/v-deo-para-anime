@@ -8,7 +8,7 @@ SINONIMOS = dict(queixo="cabeca", rosto="cabeca", pernas="canela", perna="coxa",
 class Hitbox:
     """Medida uma vez no corpo em pose T; depois acompanha os ossos em qualquer instante."""
     def __init__(s, P):
-        m, s.md = P.m, P.md; d = m.b[np.arange(len(m.v)), m.w.argmax(1)]; ok = (m.m != MAT["cabelo"]) | (d != O["cabeca"]); s.cx, s.pv = {}, {}
+        m, s.md = P.m, P.md; d = m.b[np.arange(len(m.v)), m.w.argmax(1)]; ok = (m.m != MAT["cabelo"]) | (d != O["cabeca"]); (d, ok) = _do_boneco(P, d) if P.boneco else (d, ok); s.cx, s.pv = {}, {}
         for n, ossos in PARTES.items():
             k = np.where(np.isin(d, [O[o] for o in ossos]) & ok)[0]
             if len(k) < 8: continue
@@ -22,6 +22,19 @@ def nome_parte(n, lado="D"):
 def reta_caixa(a, b, C, R, h, folga=0.0):
     """Fração de a->b onde a reta entra na caixa (None se não entra)."""
     p, d = R.T @ (np.asarray(a, float) - C), R.T @ (np.asarray(b, float) - np.asarray(a, float)); d = np.where(np.abs(d) < 1e-9, 1e-9, d); h = h + folga; t0, t1 = (-h - p) / d, (h - p) / d; en, sa = np.minimum(t0, t1).max(), np.maximum(t0, t1).min(); return float(max(en, 0)) if en <= sa and sa >= 0 and en <= 1 else None
+def _do_boneco(P, d):
+    """Ossos extras contam para a parte do corpo onde moram; cabelo, acessório e pano não entram na caixa."""
+    from .boneco import EX, NX
+    M = np.arange(P.nos); M[NO + NX:] = 0
+    for i, n in enumerate(EX): l = n[-1]; M[NO + i] = O["peito"] if n[:4] == "clav" else O["braco" + l] if n[:4] == "delt" else O["cabeca"] if n[:4] == "olho" else O[n[:5] + "1" + l] if n[:4] == "dedo" else O["antebraco" + l]
+    ok = np.zeros(len(d), bool); [ok.__setitem__(slice(a, b), True) for t, (a, b) in P.fx.items() if not t.startswith("cabelo") and t not in ("costas", "acess")]; return M[np.minimum(d, P.nos - 1)], ok & (d < NO + NX)
+def colore_boneco(P):
+    """Mesma malha, com cada parte do corpo de uma cor; rosto e cabelo ficam como são."""
+    m = P.m.copia(); d, ok = _do_boneco(P, m.b[np.arange(len(m.v)), m.w.argmax(1)]); N = {O[o]: n for n, xs in PARTES.items() for o in xs}; from .boneco import ROSTO
+    for t, (a, b) in P.fx.items():
+        if t in ROSTO or t.startswith("cabelo") or t == "costas": continue
+        for o in np.unique(d[a:b]): k = np.where(d[a:b] == o)[0] + a; m.c[k] = (*cor(CORES_PARTES[N.get(int(o), "peito")])[:3], 0); m.m[k] = MAT["liso"]
+    return m
 def colore(m):
     """O boneco pintado por partes, com corte reto entre uma e outra (igual às fichas de montagem de personagem)."""
     o2p = np.full(int(m.b.max()) + 1, -1); [o2p.__setitem__(O[x], i) for i, xs in enumerate(PARTES.values()) for x in xs if O[x] < len(o2p)]; N = list(PARTES); o2p[O["cabelo"]] = 0 if O["cabelo"] < len(o2p) else 0; cab = (m.m == MAT["cabelo"]) | (m.m == MAT["imagem"]); base = _so(m, cab); corpo = _so(m, ~cab); W = lambda q: np.stack([np.where(o2p[q.b] == i, q.w, 0).sum(1) for i in range(len(N))], 1); L = [base] if base is not None else []; resto = corpo

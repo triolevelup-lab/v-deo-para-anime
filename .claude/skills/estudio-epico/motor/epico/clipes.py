@@ -19,11 +19,20 @@ def exagera(X, M, k):
     Y = X.copy()
     for n, f in (("t", 1.0), ("b", 1.0), ("c", .4)): Y[S[n]] = M[S[n]] + (X[S[n]] - M[S[n]]) * (1 + (k - 1) * f)
     q = S["q"].start; Y[q + 2] = X[q + 2] + (X[q + 2] - M[q + 2]) * (k - 1) * .5; return Y
+# a captura não gravou os dedos: cada tipo de movimento ganha a mão certa
+_FECHADA = ("b_guarda", "b_guarda2", "combo_boxe", "guarda_recua", "kata", "esquiva", "rolamento_luta", "chute_no_ar", "mortal_chute", "espadachim", "gorila", "comemora", "c_correr", "c_correr_inclinado", "c_trote", "c_apressado"); _ABERTA = ("mao_faca", "defesa", "conjura", "empurra", "acena", "toca_aqui", "surpresa", "medo", "mortal_mao", "estrela", "estrela_mortal", "parafuso", "voadora", "levanta_costas", "levanta_brucos", "levanta_lado", "queda_frente", "queda_costas")
+def _maos(c):
+    k = (1, 1, 1) if c.nome in _FECHADA or c.m.get("tipo") == "golpe" else (.10, .16, .05) if c.nome in _ABERTA else None
+    if c.nome in _ABERTA: k = (.10, .16, .05)
+    t = np.arange(len(c.X)) / c.hz
+    for n, f in (("de", 0.0), ("dd", 1.9)):
+        if k: c.X[:, S[n]] = k
+        else: c.X[:, S[n]] = np.stack([.20 + .07 * np.sin(t * 1.3 + f), .40 + .09 * np.sin(t * 1.1 + f + .8), .18 + .05 * np.sin(t * .9 + f)], 1)   # mão solta: nunca dois dedos iguais nem parada
 _B = {}
 def banco():
     if not _B:
         z = np.load(ARQ, allow_pickle=False); M = json.loads(str(z["meta"])); esc = z["esc"].astype(float)
-        for n, m in M.items(): _B[n] = Clipe(n, z[n + "_X"].astype(float) * esc, z[n + "_r"].astype(float), m["hz"], m)
+        for n, m in M.items(): _B[n] = Clipe(n, z[n + "_X"].astype(float) * esc, z[n + "_r"].astype(float), m["hz"], m); _maos(_B[n])
     return _B
 def clipe(n):
     if isinstance(n, Clipe): return n

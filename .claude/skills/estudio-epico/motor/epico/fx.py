@@ -50,10 +50,10 @@ class Fx:
     def faiscas(s, t, p, n=26, forca=9.0, cor_="#ffb04a", d=None, abre=.9, vida=(.25, .8), brilho=5.0, tam=.016, g=.6): D = _dirs(s.g, n, d, abre); s.solta(n, t, pos3(p), D * forca * s.g.uniform(.25, 1.2, (n, 1)), vida, (tam, tam * .4), _c(cor_, brilho), 1, 3, 2.2, g, .03, 0, 0, 1, .035); return s
     def impacto(s, t, p, d=(0, 1, 0), forca=5.0, cor_="#fff2c8", sangue=False):
         """Estrela, anel, faíscas e lasca de vento no ponto do golpe."""
-        f = forca / 5; d = norm(d); c = _c(cor_, 3.2); g = s.g; s.solta(1, t, p, (0, 0, 0), .10 + .02 * f, (.34 * f ** .6, .62 * f ** .6), c, 1, 6, 1, 0, 0, 0); s.solta(1, t, p, (0, 0, 0), .16 + .04 * f, (.10, .9 * f ** .7), _c("#ffffff", 1.6), .8, 4, 1, 0, 0, 0, 0, 2, 0, 0, d); s.solta(1, t, p, (0, 0, 0), .12, (.7 * f, .9 * f), c * .5, .8, 0, 1, 0, 0, 0); s.faiscas(t, p, int(12 + 10 * f), 6 + 3.5 * f, cor_, d, .75)
+        f = forca / 5; d = norm(d); c = _c(cor_, 3.2); g = s.g; s.solta(1, t, p, (0, 0, 0), .085 + .015 * f, (.26 * f ** .55, .44 * f ** .55), c * .8, .95, 6, 1, 0, 0, 0); s.solta(1, t, p, (0, 0, 0), .16 + .04 * f, (.10, .9 * f ** .7), _c("#ffffff", 1.6), .8, 4, 1, 0, 0, 0, 0, 2, 0, 0, d); s.solta(1, t, p, (0, 0, 0), .12, (.5 * f ** .7, .7 * f ** .7), c * .28, .6, 0, 1, 0, 0, 0); s.faiscas(t, p, int(12 + 10 * f), 6 + 3.5 * f, cor_, d, .75)
         n = int(7 + 5 * f); D = _dirs(g, n, d, .55); s.solta(n, t, np.asarray(p) + D * .15, D * (9 + 5 * f) * g.uniform(.5, 1.1, (n, 1)), (.10, .22), (.022, .006), _c("#ffffff", 2.2), .9, 3, 5, 0, .02, 0, 0, 1, .07)
         if forca >= 5: s.onda(t, p, 1.6 + 1.1 * f, .55 * f, .26 + .05 * f)
-        s.clarao_luz(t, np.asarray(p) + d * -.3 + [0, 0, .2], cor_, 4 + 2 * f, 1.6 * f, .18); s.tremor(t, p, .35 * f ** 1.3); return s
+        s.clarao_luz(t, np.asarray(p) + d * -.3 + [0, 0, .2], cor_, 3.2 + 1.6 * f, .9 * f ** .8, .16); s.tremor(t, p, .35 * f ** 1.3); return s
     def cratera(s, t, p, raio=2.0, brilho=0.0, forca=7.0, cor_="asfalto", buraco=True):
         p = pos3(p); s.crat.append((t, p, raio, brilho)) if buraco else None; s.anel_poeira(t, p, raio * .5, 7 + raio * 3, int(26 + raio * 12), cor_, (.4, .9 + raio * .42)); s.cacos(t, p + [0, 0, .1], int(40 + 40 * raio), 5 + raio * 1.8, cor_, (0, 0, 1), .85, (.03, .10 + .03 * raio), raio=raio * .7); s.poeira(t, p, int(10 + raio * 6), raio * .8, 3.5, cor_, (0, 0, 1), .7, (.4, 1.2 + raio * .4)); s.onda(t, p + [0, 0, .2], 3 + raio * 3, .9, .5); s.tremor(t, p, .5 + raio * .35); return s
     def explosao(s, t, p, raio=2.5, cor_="laranja", fumaca="#4a4440", brilho=9.0):

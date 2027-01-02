@@ -2,7 +2,7 @@
 from .base import *
 # materiais (o número vai para o desenho em glsl/mundo.glsl)
 MAT = dict(liso=0, tecido=1, pele=2, cabelo=3, metal=4, concreto=5, tijolo=6, reboco=7, asfalto=8, grama=9, terra=10, areia=11, rocha=12, madeira=13, vidro=14, telha=15, folha=16, imagem=17, azulejo=18, cristal=19, lava=20, agua=21, luz=22, neve=23,
-    miolo=24, janela=25, calcada=26, couro=27, borracha=28, pintura=29)
+    miolo=24, janela=25, calcada=26, couro=27, borracha=28, pintura=29, boneco=30)
 class Malha:
     """v posição, n normal, f triângulos, r coordenada da textura, c cor+aux (0-1), m material, g grupo (linha de contorno entre grupos), b ossos, w pesos."""
     def __init__(s, v, f, n=None, r=None, c=(.8, .8, .8), mat="liso", aux=0.0, g=1, osso=0, duro=False):

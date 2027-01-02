@@ -1,6 +1,6 @@
 in vec3 vP,vN,vR,vRn; in vec4 vC; flat in vec2 vM; in vec4 vE;
-uniform vec3 uCam; uniform sampler2DArray uImg; uniform vec4 uCrat[8]; uniform int uNCrat; uniform float uNoite,uMolhado; uniform int uSub,uNSub;
-layout(location=0) out vec4 oA; layout(location=1) out vec4 oN; layout(location=2) out vec4 oE; layout(location=3) out vec4 oX; // oX: aspereza, brilho/metal, traço, tipo
+uniform vec3 uCam; uniform sampler2DArray uImg; uniform vec4 uCrat[8]; uniform int uNCrat; uniform float uNoite,uMolhado; uniform int uSub,uNSub; uniform sampler2DArray uBon; uniform vec4 uTile[17];
+layout(location=0) out vec4 oA; layout(location=1) out vec4 oN; layout(location=2) out vec4 oE; layout(location=3) out vec4 oX; layout(location=4) out vec2 oV; in vec4 vA,vB; // oX: aspereza, brilho/metal, traço, tipo
 float alt=0.,bf=0.; vec3 A,E; float ro,sp,li,ti;
 vec2 plano(vec3 p,vec3 n){vec3 a=abs(n);return a.z>.7?p.xy:a.x>a.y?p.yz:p.xz;}
 float rach(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y);float d=length(g+hs22(i+g)*.9-f);if(d<a){b=a;a=d;}else b=min(b,d);}return b-a;}
@@ -37,9 +37,14 @@ void main(){
  else if(k==26){vec2 q=p.xy/.62;vec2 f=fract(q);float j=smoothstep(.0,.028,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));A*=(.74+.26*fbm(p*1.6)+.14*(no(p*37.)-.5))*(.9+.18*hs2(floor(q)))*mix(.5,1.,j);alt=j*.01+no(p*37.)*.002;ro=.88;}
  else if(k==27){A*=.82+.34*no(p*21.);ro=.42;sp=.3;ti=1.;}
  else if(k==28){ro=.8;sp=.06;}
+ else if(k==30){int q=int(aux*255.+.5);vec4 T=uTile[q];vec2 f=fract(vR.xy),pa=.75/(T.zw*vec2(2048.,2560.));vec4 t=textureGrad(uBon,vec3(T.xy+clamp(f,pa,1.-pa)*T.zw,vR.z),dFdx(vR.xy)*T.zw,dFdy(vR.xy)*T.zw);bool vz=q==7||q==10||q==11||q==13||q==15;
+  if(t.a<(vz?fract((float(uSub)+.5)/float(uNSub)+.37*mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),4.)/float(uNSub))*.92+.04:.42))discard;
+  A=lin(t.rgb)*vC.rgb;E=A*max(vC.r-1.,0.)*.9;ro=.9;sp=.02;li=1.;ti=1.;
+  if(q==0){ti=6.;li=.55;}else if(q==1){ti=2.;ro=.6;sp=.03;li=.8;}else if(q>=8&&q<=15&&q!=12){ti=6.;li=0.;if(q==8||q==13||q==14)ti=7.;}else if(q==7)li=.3;
+  if(q==5||q==6||q==16||q==7){float l=lum(A);float b=dot(N,normalize(V+vec3(0.,0.,.62)));float w=no(vec3(vR.x*60.,1.,vR.y*2.));float h=smoothstep(.86,.90,b+.07*(w-.5))*smoothstep(.985,.95,b+.05*(w-.5));A=mix(A,A*1.55+.035,h*.62);li=.42;}}
  // crateras abrem o chão
  if(vM.y<-.5)for(int i=0;i<uNCrat;i++){vec2 q=vP.xy-uCrat[i].xy;float a=atan(q.y,q.x),R=uCrat[i].z;float l=length(q)+R*.24*(no2(vec2(a*2.1+float(i)*7.,2.))-.5)+R*.14*(no2(vec2(a*6.,7.+float(i)))-.5);if(l<R)discard;float g=smoothstep(R*1.9,R,l);float c=rach(vec2(a*2.6,log(l+.2)*2.4)+float(i)*3.);A*=mix(1.,.35+.65*smoothstep(.0,.07*g+.01,c),g*step(.02,g));E+=vec3(1.,.35,.08)*uCrat[i].w*g*smoothstep(.06,0.,c)*3.;}
  if(uMolhado>0.&&N.z>.6&&ti<.5){float q=smoothstep(.45,.62,fbm2(vP.xy*.45));ro=mix(ro,.05,q*uMolhado);sp=mix(sp,.8,q*uMolhado);A*=1.-.45*uMolhado;if(q>.5)N=normalize(mix(N,vec3(0,0,1),.8));}
  if(alt!=0.&&d<45.){vec3 dx=dFdx(vP),dy=dFdy(vP),r1=cross(dy,N),r2=cross(N,dx);float de=dot(dx,r1);float hx=dFdx(alt),hy=dFdy(alt);vec3 g=sign(de)*(hx*r1+hy*r2);if(abs(hx)+abs(hy)<.05)N=normalize(abs(de)*N-g*smoothstep(45.,8.,d));}
  if(vE.z>0.)E+=vec3(3.2,.9,.16)*vE.z*(.4+.9*no(vR*5.));
- oA=vec4(pow(A,vec3(1./2.2)),vE.y);oN=vec4(N,abs(vM.y)+1.);oE=vec4(E,1.);oX=vec4(ro,sp,li,ti/8.);}
+ oA=vec4(pow(A,vec3(1./2.2)),vE.y);oN=vec4(N,abs(vM.y)+1.);oE=vec4(E,1.);oX=vec4(ro,sp,li,ti/8.);oV=vB.w>.05&&vA.w>.05?clamp((vB.xy/vB.w-vA.xy/vA.w)*.5,-.35,.35):vec2(0.);}

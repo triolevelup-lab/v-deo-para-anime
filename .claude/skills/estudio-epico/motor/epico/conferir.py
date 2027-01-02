@@ -69,5 +69,10 @@ def confere_video(arq, f=None, avisa=print):
         while j < len(d) and d[j] < .03: j += 1
         if j - i >= 10: cong.append((round(i / 24, 2), round((j - i) / 24, 1)))
         i = j + 1
+    lz = (b / 255) ** 2.2; dl = np.diff(lz, axis=0); esc_ = np.minimum(lz[1:], lz[:-1]) < .8; ev = []   # clarões: um quarto da tela mudando muito de luz, indo e voltando (perigoso para quem tem epilepsia)
+    for i in range(len(dl)):
+        for sg in (1, -1):
+            if ((dl[i] * sg > .10) & esc_[i]).mean() > .25 and not (cortes and perto((i + 1) / 24, cortes, .03)) and (not ev or ev[-1][1] != sg): ev.append((i / 24, sg))
+    cl = [t for t, sg in ev if sg > 0]; muitos = sorted({round(t, 1) for t in cl if sum(t <= q < t + 1 for q in cl) > 3}); avisa(f"  clarões: {len(cl)} no vídeo, no máximo {max([sum(t <= q < t + 1 for q in cl) for t in cl] or [0])} por segundo" + (f". PASSA DO SEGURO (3 por segundo) em {muitos[:6]}: tire impactos ou use f.clarao_max" if muitos else " (seguro)"))
     m = b.mean((1, 2)); preto = [round(i / 24, 1) for i in range(12, n - 14) if m[i] < 5][:6]; r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr; lu, pk = re.findall(r"I:\s+(-?[\d.]+) LUFS", r), re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)
-    avisa(f"  vídeo: {n} quadros ({n / 24:.1f} s), volume {lu[-1] if lu else '?'} LUFS, pico {pk[-1] if pk else '?'} dB"); avisa(f"  piscadas: {pisca[:12] or 'nenhuma'}\n  pulos fora de corte: {pula[:12] or 'nenhum'}\n  congelado: {cong or 'nunca'}\n  preto no meio: {preto or 'nunca'}"); return dict(pisca=pisca, pula=pula, congelado=cong, preto=preto)
+    avisa(f"  vídeo: {n} quadros ({n / 24:.1f} s), volume {lu[-1] if lu else '?'} LUFS, pico {pk[-1] if pk else '?'} dB"); avisa(f"  piscadas: {pisca[:12] or 'nenhuma'}\n  pulos fora de corte: {pula[:12] or 'nenhum'}\n  congelado: {cong or 'nunca'}\n  preto no meio: {preto or 'nunca'}"); return dict(pisca=pisca, pula=pula, congelado=cong, preto=preto, claroes=muitos)

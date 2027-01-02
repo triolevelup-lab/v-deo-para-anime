@@ -1,2 +1,2 @@
-in vec3 vP,vN,vR,vRn; in vec4 vC; flat in vec2 vM; in vec4 vE; uniform sampler2DArray uImg;
-void main(){int k=int(vM.x+.5);if(k==14)discard;if(k==16){if(no(vR*26.)<.38+.2*vC.a)discard;}if(vE.w>0.&&no(vR*7.)<vE.w*1.05)discard;}
+in vec3 vP,vN,vR,vRn; in vec4 vC; flat in vec2 vM; in vec4 vE; in vec4 vA,vB; uniform sampler2DArray uImg; uniform sampler2DArray uBon; uniform vec4 uTile[17];
+void main(){int k=int(vM.x+.5);if(k==14)discard;if(k==30){int q=int(vC.a*255.+.5);if(q>=8&&q<=15&&q!=12)discard;if(q>=5&&q!=8){vec4 T=uTile[q];if(textureLod(uBon,vec3(T.xy+fract(vR.xy)*T.zw,vR.z),1.).a<.42)discard;}}if(k==16){if(no(vR*26.)<.38+.2*vC.a)discard;}if(vE.w>0.&&no(vR*7.)<vE.w*1.05)discard;}

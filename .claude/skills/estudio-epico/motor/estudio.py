@@ -37,6 +37,7 @@ def main():
     a = A("guardar", "guarda os personagens do filme para os próximos (personagens/nome.json)"); a.add_argument("pasta"); a.add_argument("nomes", nargs="*")
     for n, h in (("rascunho", "vídeo bem rápido e feio, para ver o ritmo"), ("previa", "vídeo pequeno com som"), ("filme", "vídeo final em alta")): a = A(n, h); a.add_argument("pasta"); a.add_argument("--tempo-max", type=float, default=None, help="para em N segundos e guarda o que fez"); a.add_argument("--de", type=float); a.add_argument("--ate", type=float); a.add_argument("--obreiros", type=int); a.add_argument("--media", action="store_true", help="1280 de altura em vez de 1920"); a.add_argument("--sem-musica", action="store_true", help="outra versão só com falas e efeitos (rápida, depois do vídeo pronto)")
     a = A("som", "só o som (som.mp3) e a lista do que toca; ajusta volumes"); a.add_argument("pasta"); a.add_argument("--volumes", help="voz=100,efeitos=90,ambiente=80,musica=60")
+    a = A("molde", "personagens de anime: sem nome mostra todos (moldes.jpg); com um arquivo.vrm do VRoid Studio guarda na pasta do filme"); a.add_argument("arquivo", nargs="?"); a.add_argument("nome", nargs="?"); a.add_argument("--filme", default=".", help="pasta do filme que vai usar o personagem"); a.add_argument("-o")
     a = A("modelo", "modelos do Sculta: sem nome lista; com nome faz a foto (modelo-nome.jpg)"); a.add_argument("nome", nargs="?"); a.add_argument("-o")
     a = A("movimento", "movimentos reais: sem nome lista; com nome do banco ou arquivo.bvh[:de:ate] faz a tira de quadros"); a.add_argument("nomes", nargs="*"); a.add_argument("-o", default="movimentos.jpg")
     a = A("musica", "acha as explosões de uma música"); a.add_argument("arquivo")
@@ -63,6 +64,11 @@ def main():
         B = blocos(L, marcas=o.marcas); T = "\n\n\n".join(f"=== {c} ===\n\n{t}" for q, c, t in B); open(J("falas-para-copiar.txt"), "w", encoding="utf-8").write(T + "\n"); print(T); print(f"\n({len(L)} falas de {len(B)} personagens, uns {sum(len(t) for _, t, _ in L) / 15:.0f} s de voz. Salvo em {os.path.abspath(J('falas-para-copiar.txt'))})")
     elif o.c == "ouvir":
         from epico.voz import ouvir; os.makedirs(J("audio"), exist_ok=True); [shutil.copy(a, J("audio")) for a in o.arquivos if os.path.abspath(os.path.dirname(a)) != os.path.abspath(J("audio"))]; ouvir(d, [os.path.join(d, "audio", os.path.basename(a)) for a in o.arquivos] or None, not o.sem_apertar)
+    elif o.c == "molde":
+        from epico import boneco as BO; from epico.vitrine import moldes
+        if o.arquivo and o.arquivo.lower().endswith((".vrm", ".glb")):
+            n = o.nome or os.path.splitext(os.path.basename(o.arquivo))[0].lower().replace(" ", "_"); a, i = BO.importa(o.arquivo, n, os.path.join(o.filme, "moldes")); BO.LUGARES.insert(0, os.path.join(o.filme, "moldes")); print(f"Guardado: {os.path.abspath(a)} ({os.path.getsize(a) // 1024} KB)\nLicença escrita no arquivo: {i.get('licenca', '?')}\nNa ficha: dict(nome=..., molde=\"{n}\")"); o.arquivo = n
+        L = [o.arquivo] if o.arquivo else BO.moldes(); print("Moldes:", ", ".join(BO.moldes())); print("Pronto:", os.path.abspath(moldes(L, o.o or "moldes.jpg")))
     elif o.c == "modelo":
         from epico import sculta as SC
         if not o.nome: print("Modelos prontos:", ", ".join(SC.lista())); return

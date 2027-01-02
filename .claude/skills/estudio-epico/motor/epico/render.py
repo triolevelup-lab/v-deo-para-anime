@@ -10,7 +10,7 @@ def abre(pasta):
     """Lê o filme.py da pasta e devolve o Filme montado (a variável f)."""
     a = pasta if pasta.endswith(".py") else os.path.join(pasta, "filme.py")
     if not os.path.exists(a): raise SystemExit(f"Não achei {a}.")
-    sys.argv[0] = os.path.abspath(a); sys.path.insert(0, os.path.dirname(os.path.abspath(a))); g = runpy.run_path(a); f = g.get("f")
+    sys.argv[0] = os.path.abspath(a); sys.path.insert(0, os.path.dirname(os.path.abspath(a))); from . import boneco; boneco.LUGARES.insert(0, os.path.join(os.path.dirname(os.path.abspath(a)), "moldes")); g = runpy.run_path(a); f = g.get("f")
     if f is None: raise SystemExit("O filme.py precisa criar o filme na variável f: f = Filme(...)")
     f.fonte_py = os.path.abspath(a); return f
 # ---- letras na tela
@@ -167,7 +167,7 @@ def _assina(f, i0, i1, fps, *mais):
         h.update(c._sig)
     return h.hexdigest()[:16]
 def _motor():
-    d = os.path.dirname(os.path.abspath(__file__)); import hashlib; h = hashlib.sha1(); [h.update(open(os.path.join(r, a), "rb").read()) for r, _, A in sorted(os.walk(d)) for a in sorted(A) if a.endswith((".frag", ".vert", ".glsl", "tela.py", "rosto.py", "render.py"))]; return h.hexdigest()[:8]
+    d = os.path.dirname(os.path.abspath(__file__)); import hashlib; h = hashlib.sha1(); [h.update(open(os.path.join(r, a), "rb").read()) for r, _, A in sorted(os.walk(d)) for a in sorted(A) if a.endswith((".frag", ".vert", ".glsl", "tela.py", "rosto.py", "render.py", "boneco.py", "acessorio.py"))]; return h.hexdigest()[:8]
 def _ffcod(W, H, fps, saida, crf, rapido): return ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast" if rapido else "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-g", str(int(fps * 2)), "-bf", "2", saida]
 def _obreiro(arq, fila, prontos, altura, sub, fps, crf, rapido, nucleos):
     os.environ["LP_NUM_THREADS"] = str(nucleos); os.environ["OMP_NUM_THREADS"] = os.environ["NUMBA_NUM_THREADS"] = str(nucleos)

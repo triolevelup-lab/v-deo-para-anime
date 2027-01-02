@@ -22,6 +22,7 @@ def _bl(t, a, b): return np.clip((t - a) / (b - a), 0, 1)
 def _perto(z, *c): z = np.asarray(z, float); return z * z * (3 - 2 * z)
 class Personagem:
     """ficha -> malha única (m) com ossos locais, medidas (md) e correntes."""
+    boneco = False
     def __init__(s, ficha, g=10):
         for onde, nomes in (("tronco", ("nu", "camiseta", "regata", "top", "colante", "gola", "jaqueta", "casaco", "moletom", "quimono", "traje", "armadura", "terno")), ("pernas", ("calca", "larga", "colante", "cargo", "bermuda", "short", "saia", "nenhuma")), ("pes", ("tenis", "bota", "botona", "sapato", "descalco", "sandalia", "espacial", "canoalto"))):
             v = ((ficha.get("roupa") or {}).get(onde) or {}).get("tipo")

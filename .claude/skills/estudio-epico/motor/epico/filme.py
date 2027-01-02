@@ -1,8 +1,8 @@
 """Filme = cenas; Cena = um mundo contínuo com atores, construções e efeitos; Plano = uma câmera olhando um trecho do tempo, em qualquer velocidade."""
-import subprocess, sys, time
+import json, subprocess, sys, time
 from .base import *
 from .malha import *
-from . import predio as PR, rosto as RO, mundo as MU, sculta as SC
+from . import predio as PR, rosto as RO, mundo as MU, sculta as SC, boneco as BO
 from .ator import Ator, pose, POSES, S as CP_
 from .fisica import Mundo, TIPOS
 from .fx import Fx, POEIRA
@@ -284,11 +284,12 @@ class Cena(MU.Cenario):
                 P = [m for i, m in enumerate(P) if i not in pt]
             if s.grv: L.append((junta(P), True))
             else: L += [(junta([P[i] for i in range(a, min(a + 300, len(P)))]), False) for a in range(0, len(P), 300)]
-        L += [(m, False) for m in s.fixos]; lay = 0
+        L += [(m, False) for m in s.fixos]; lay = 0; s.folhas_, s.fk = [], {}
         for a in s.atores:
-            m = HB.colore(a.P.m) if s.f.partes else a.P.m.copia(); m.b = (m.b + s.nb).astype("u2"); a.b0 = s.nb; s.nb += a.P.nos; q = m.m == MAT["imagem"]; m.r[q, 2] = lay; a.lay = lay; lay += 2; a.emb = None; em = a.f.get("roupa", {}).get("tronco", {}).get("emblema") or a.P.f.get("emblema"); q = m.m == MAT["pintura"]
+            m = a.P.m.copia() if not s.f.partes else HB.colore_boneco(a.P) if a.P.boneco else HB.colore(a.P.m); m.b = (m.b + s.nb).astype("u2"); a.b0 = s.nb; s.nb += a.P.nos; q = m.m == MAT["imagem"]; m.r[q, 2] = lay; a.lay = lay; lay += 0 if a.P.boneco else 2; a.emb = None; em = a.f.get("roupa", {}).get("tronco", {}).get("emblema") or a.P.f.get("emblema"); q = m.m == MAT["pintura"]
             if q.any() and em: m.r[q, 2] = lay; im.append((lay, RO.emblema(em, a.f["roupa"]["tronco"].get("cor_emblema", "#ffffff")))); lay += 1
             L.append((m, True)); a.ult = None
+            if a.P.boneco: m.r[m.m == MAT["boneco"], 2] = s._folha(a); a.im = len(L) - 1
             for it in a.itens: m2 = it[0].copia(); m2.b[:] = 0; m2.b[:, 0] = s.nb; L.append((m2, True)); it_b = s.nb; s.nb += 1; a.__dict__.setdefault("it_b", []).append((it_b, it))
         s.b_mov = s.nb
         for m, f, t0, t1 in s.moveis: m2 = m.copia(); m2.b[:] = 0; m2.b[:, 0] = s.nb; s.nb += 1; L.append((m2, True))
@@ -305,8 +306,13 @@ class Cena(MU.Cenario):
             for j in range(int(9 + 5 * r)): a = j / int(9 + 5 * r) * 2 * PI + g.uniform(-.1, .1); w = r * g.uniform(.30, .5); R.append(caixa((w, w * g.uniform(.6, 1.0), .14 + .05 * r), chanfro=.01, c=dict(asfalto="#50535c", grama="#6fae4a", areia="#e0c088", terra="#a06844", neve="#eef4fa").get(s.mat_chao, "#9a9894"), mat=s.mat_chao if s.mat_chao in MAT else "concreto").move((math.cos(a) * r * 1.03, math.sin(a) * r * 1.03, .05), rz(a + PI / 2) @ rx(g.uniform(.35, .75)) @ rz(g.uniform(-.3, .3)))); 
             m = junta(R).move(p); m.b[:, 0] = s.nb; L.append((m, True)); s.nb += 1
         s.malhas = L; s.imgs_ = im; s.ncam = lay; return s
+    def _folha(s, a):
+        """Folha de textura do boneco (personagens iguais dividem a mesma)."""
+        k = json.dumps({x: a.f.get(x) for x in ("molde", "cabelo", "roupa", "pele", "cor_olho", "cor_cilio", "pinta")}, sort_keys=True, default=str)
+        if k not in s.fk: s.fk[k] = len(s.folhas_); s.folhas_.append(BO.folha(a.P))
+        return s.fk[k]
     def carrega(s, T):
-        T.limpa(); [T.carrega(m, mv) for m, mv in s.malhas]; [T.imagem(k, x) for k, x in s.imgs_]
+        T.limpa(); T.folhas(s.folhas_); s.lotes = [T.carrega(m, mv) for m, mv in s.malhas]; [T.imagem(k, x) for k, x in s.imgs_]
         for a in s.atores: a.ult = None
     def ossos(s, w, quem=None, esconde=None):
         B = np.zeros((s.nb, 4, 4), "f4"); B[0] = np.eye(4); B[:, 3] = (1, 0, 0, 0)
@@ -369,9 +375,11 @@ class Cena(MU.Cenario):
             if X[2] < .15 or X[2] > 38 or abs(X[0] - .5) > .5 + .4 / X[2] + .1 or abs(X[1] - .5) > .5 + .4 / X[2] + .1: continue
             b = None
             for at, v, t0, r in s.falas:
-                if at is a and r is not None and r - .05 <= tf < r + v.dur + .1: b = v.boca(tf - r)
+                if at is a and r is not None and r - .05 <= tf < r + v.dur + .1: b = v.boca(tf - r + .045)
             e = a.expressao(w, b); k = repr([(x, np.round(y, 2)) for x, y in e.items()])
-            if k != a.ult: a.ult = k; im, gl = RO.rosto(dict(a.f.get("rosto", {}), pele=a.f.get("pele", "pele2"), cor_cabelo=(a.f.get("cabelo") or {}).get("cor")), e, w); T.imagem(a.lay, im); tem = gl is not None; (T.imagem(a.lay + 1, gl if tem else im * 0) if tem or getattr(a, "tg", True) else None); a.tg = tem
+            if a.P.boneco:
+                if k != a.ult: a.ult = k; T.muda(s.lotes[a.im], 0, *a.P.rosto(e, w))
+            elif k != a.ult: a.ult = k; im, gl = RO.rosto(dict(a.f.get("rosto", {}), pele=a.f.get("pele", "pele2"), cor_cabelo=(a.f.get("cabelo") or {}).get("cor")), e, w); T.imagem(a.lay, im); tem = gl is not None; (T.imagem(a.lay + 1, gl if tem else im * 0) if tem or getattr(a, "tg", True) else None); a.tg = tem
         lz = s.fx.luz_em(w); d = lambda x: dist(x[:3], cam.p); lz = sorted(lz, key=lambda x: d(x) - x[3] * 2)[:16]; lz = lz[:15] + s._luz_dentro(cam) if s.blocos else lz; memo = {}
         def estado(t):
             t = lim(t, 0, p.dur); u = p.mundo(t)
