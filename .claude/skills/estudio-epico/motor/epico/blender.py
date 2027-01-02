@@ -14,6 +14,9 @@ def _materiais(bpy):
     def faz(i):
         if i in F: return F[i]
         n = N.get(i, "x"); m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"); a = nt.nodes.new("ShaderNodeVertexColor"); a.layer_name = "cor"; nt.links.new(a.outputs["Color"], b.inputs["Base Color"]); r, me = BR.get(n, (.78, 0)); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = me * .8
+        if n == "fachada":   # prédio de longe: fileiras de janela desenhadas
+            tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); so = nt.nodes.new("ShaderNodeMath"); so.operation = "ADD"; mp = nt.nodes.new("ShaderNodeCombineXYZ"); tj = nt.nodes.new("ShaderNodeTexBrick"); tj.offset = 0; tj.inputs["Scale"].default_value = 1; tj.inputs["Brick Width"].default_value = 1.9; tj.inputs["Row Height"].default_value = 3.2; tj.inputs["Mortar Size"].default_value = .5; tj.inputs["Mortar Smooth"].default_value = 0; tj.inputs["Color1"].default_value = (.03, .06, .11, 1); tj.inputs["Color2"].default_value = (.10, .15, .22, 1)
+            for x, y in ((tc.outputs["Object"], sp.inputs["Vector"]), (sp.outputs["X"], so.inputs[0]), (sp.outputs["Y"], so.inputs[1]), (so.outputs["Value"], mp.inputs["X"]), (sp.outputs["Z"], mp.inputs["Y"]), (mp.outputs["Vector"], tj.inputs["Vector"]), (a.outputs["Color"], tj.inputs["Mortar"]), (tj.outputs["Color"], b.inputs["Base Color"])): nt.links.new(x, y)
         if n in ("vidro", "cristal"): b.inputs["Transmission Weight"].default_value = .85; b.inputs["IOR"].default_value = 1.2
         if n in LUZ: nt.links.new(a.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 6
         if n == "pele": b.inputs["Subsurface Weight"].default_value = .12; b.inputs["Subsurface Radius"].default_value = (.02, .008, .004)

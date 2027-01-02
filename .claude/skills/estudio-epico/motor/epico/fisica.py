@@ -33,7 +33,7 @@ class Mundo:
     def chave(s): 
         h = hashlib.md5()
         for p in s.pts: h.update(np.round(p, 3).tobytes())
-        h.update(repr((s.tipo, s.fixa, s.est, s.solta, s.resist, s.grav, s.chao, 15)).encode())
+        h.update(repr((s.tipo, s.fixa, s.est, s.solta, s.resist, s.grav, s.chao, 16)).encode())
         for e in s.ev: h.update(repr([(k, np.round(v, 3).tolist() if isinstance(v, np.ndarray) else v) for k, v in e.items() if not callable(v)]).encode()); [h.update(np.round([np.asarray(f(u)) for u in np.linspace(e["t"], e["t1"], 24)], 2).tobytes()) for f in e.values() if callable(f)]
         for f, r, a in s.atores: h.update(np.round([f(u) for u in np.arange(0, max([12.0] + [e["t"] + 5 for e in s.ev]), .25)], 2).tobytes())
         return h.hexdigest()[:18]
@@ -124,7 +124,7 @@ class Mundo:
         # atores que empurram o entulho
         AT = []
         for f, r, a in s.atores: b = BulletRigidBodyNode("ator"); b.addShape(BulletCapsuleShape(r, a, ZUp)); b.setKinematic(True); b.setIntoCollideMask(M2); AT.append([b, f, a, False, np.asarray(f(0), float)])
-        quebras = []; ev = sorted(s.ev, key=lambda e: e["t"]); ativos = []; ie = 0; F = int(dur * 60) + 2; PP = np.zeros((F, n, 3), "f4"); QQ = np.zeros((F, n, 4), "f4"); QQ[..., 0] = 1; PP[:] = s.C; t_sol = np.full(n, 1e9); sujo = False; t = 0.0; passos = s.hz // 60; lim_corpos = 2200
+        quebras = []; ev = sorted(s.ev, key=lambda e: e["t"]); ativos = []; teima = []; ie = 0; F = int(dur * 60) + 2; PP = np.zeros((F, n, 3), "f4"); QQ = np.zeros((F, n, 4), "f4"); QQ[..., 0] = 1; PP[:] = s.C; t_sol = np.full(n, 1e9); sujo = False; t = 0.0; passos = s.hz // 60; lim_corpos = 2200
         def est_de(k): ts = B[k]["no"].getTransform(); p = ts.getPos(); q = ts.getQuat(); return np.array([p[0], p[1], p[2]]), de_quat(np.array([q[0], q[1], q[2], q[3]]))
         def onde():
             P = s.C.copy(); vv = [k for k, b in enumerate(B) if b["no"] is not None]
@@ -184,6 +184,19 @@ class Mundo:
         def quebra_vidros(p, r, d=None):
             P = posicoes(); l = np.linalg.norm(P - p, axis=1); q = np.where(s.vidro & (l < r) & (t_sol > 1e8) & (g.random(n) < 1.25 - l / r))[0]
             if len(q): D = (P[q] - p) / np.maximum(l[q], .1)[:, None]; solta(q, D * (5.5 * (1 - l[q] / r)[:, None] + .8) + g.normal(size=(len(q), 3)) * .6, 9)
+        def cede(e):
+            """Prédio condenado não para de pé em cima do próprio entulho: o bloco que assentou perde o andar de baixo, depois o outro, até virar monte."""
+            tudo = np.where(s.est_ == e["est"])[0]; P = posicoes(); gr = [q for q in ([np.where((s.est_ == e["est"]) & (corpo < 0) & (s.C[:, 2] > s.chao + 2.6))[0]] + [b["ps"] for b in B if b["no"] is not None and len(b["ps"]) >= 30 and s.est_[b["ps"][0]] == e["est"]]) if len(q) >= 30]
+            e["n"] += 1; e["t"] = t + .30
+            if e["n"] > 26 or not gr: teima.remove(e); return
+            for q in gr:
+                k = corpo[q[0]]; vz = B[k]["no"].getLinearVelocity()[2] if k >= 0 else 0.0; z = P[q, 2]; z0 = np.quantile(z, .02); alt = z.max() - z0
+                if vz < -2.2 or (k >= 0 and z.max() < s.chao + 3.6): continue
+                f = q[z < z0 + min(3.2, max(1.2, alt * .5))]
+                if e["lado"] is not None and len(f) > 12: pr = (P[f] - P[q].mean(0)) @ e["lado"]; f = f[pr > np.quantile(pr, .30)]
+                m = (np.isin(s.L[:, 0], q)) & (np.abs(P[s.L[:, 0], 2] - P[s.L[:, 1], 2]) > .9) & (P[s.L[:, 0], 2] < z0 + 7); s.viva[m & (g.random(len(m)) < .45)] = False   # a parede logo acima racha
+                solta(f, g.normal(size=(len(f), 3)) * 1.1 + (e["lado"] * 1.6 if e["lado"] is not None else 0) + [0, 0, -1.0], 2)
+                if k >= 0 and B[corpo[q[-1]]]["no"] is not None and len(B[corpo[q[-1]]]["ps"]) > 1: parte_(corpo[q[-1]])
         ult_t = -1.0; import time; rel = time.time(); rel0 = rel
         for fr in range(F):
             if avisa and time.time() - rel > 8: rel = time.time(); avisa(f"  física: {t:.1f} de {dur:.1f} s ({n} pedaços, {sum(b['no'] is not None and b['no'].isActive() for b in B)} em movimento, {rel - rel0:.0f} s)")
@@ -212,6 +225,7 @@ class Mundo:
                         if e["lado"] is not None: pr = (s.C[faixa] - c) @ e["lado"]; faixa = faixa[pr > np.quantile(pr, 1 - e["q"])]
                         else: faixa = faixa[g.random(len(faixa)) < max(.75, e["q"])]
                         solta(faixa, g.normal(size=(len(faixa), 3)) * 1.4 + (e["lado"] * 1.5 if e["lado"] is not None else 0), 2); s.viva[np.isin(s.L, faixa).any(1)] = False
+                        teima.append(dict(est=e["est"], lado=e["lado"], t=t + (.45 if len(ps) < .5 * (s.est_ == e["est"]).sum() else .9), n=0))
                 for e in list(ativos):
                     if t > e["t1"]: ativos.remove(e); continue
                     if e["k"] == "varre":
@@ -221,6 +235,7 @@ class Mundo:
                     elif int(t * 60) != ult_t:
                         p0, p1 = np.asarray(e["f0"](t), float), np.asarray(e["f1"](t), float); P = posicoes(); ab = p1 - p0; L_ = np.linalg.norm(ab) + 1e-6; u = ab / L_; al = np.clip((P - p0) @ u, 0, L_); D = P - p0 - al[:, None] * u; l = np.linalg.norm(D, axis=1); q = np.where((l < e["r"] * 1.15) & ((t_sol > 1e8) | (l < e["r"] * .6)))[0]
                         if len(q): solta(q, u * e["f"] * g.uniform(.5, 1.1, (len(q), 1)) + D[q] / np.maximum(l[q], .1)[:, None] * e["f"] * .55 * g.uniform(.3, 1, (len(q), 1)) + g.normal(size=(len(q), 3)) * e["f"] * .1, 10)
+                for e in [e for e in teima if t >= e["t"]]: cede(e)
                 ult_t = int(t * 60)
                 # apoio: quem perdeu o caminho até o chão cai; quem ficou sobrecarregado cede
                 if sujo and (fr % 3 == 0):

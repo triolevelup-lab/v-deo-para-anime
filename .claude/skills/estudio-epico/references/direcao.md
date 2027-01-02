@@ -82,7 +82,7 @@ Prédio, muro, carro, poste, árvore e móvel são feitos de pedaços presos uns
 Exemplo completo: `exemplos/tita/filme.py`.
 
 Ordem que convence: rachadura ou silêncio → buraco → pedaços caindo → pó assentando → alguém olhando o estrago.
-O prédio vem abaixo de verdade: com `c.derruba(k, t, None, 1.0)` ele desce reto em cima de si; com `lado=` ele tomba. Ator lá dentro: tire antes com `a.some(t)` ou deixe ele sair.
+O prédio vem abaixo de verdade: com `c.derruba(k, t, None, 1.0)` ele desce reto em cima de si; com `lado=` ele tomba; se o bloco assentar em cima do entulho, os andares de baixo continuam cedendo até o fim. Ator lá dentro: tire antes com `a.some(t)` ou deixe ele sair.
 **Entulho na frente:** em cada plano o motor procura um ângulo limpo e tira do quadro os cacos que tampam quem está em cena. Quer o caco na frente de propósito? `c.plano(..., limpa=False)`.
 Cada prédio detalhado custa alguns segundos de preparo. Use 2 ou 3 de verdade (`c.predio`) e deixe o resto para `c.cidade(vazio=(-16, 16))`, que é cenário e não quebra.
 

@@ -34,6 +34,12 @@ def confere(f, avisa=print, altura=300):
             G = P.T.grupos(); q = getattr(p.cam, "quem", []) or []; tl = p.dur * .5; w = p.mundo(tl)
             for a in q:
                 if a in c.atores and a.visivel(w): j = c.atores.index(a); fr = ((G >= 10 + 80 * j) & (G < 90 + 80 * j)).mean(); (falha(4, t, f"plano {i + 1}: {a.nome} devia aparecer e não aparece") if fr < .0015 else None)
+        for e in (c.fis.ev if c.grv is not None else ()):   # prédio condenado tem de estar no chão alguns segundos depois
+            if e["k"] != "derruba" or not isinstance(e["est"], (int, np.integer)): continue
+            q = np.where(np.array(c.fis.est) == e["est"])[0]; w = min(e["t"] + 5, c.grv.F / 60 - .05)
+            if w - e["t"] < 3.4 or not len(q): continue
+            h0 = float(np.mean(c.grv.C[q, 2])); M = c.grv.matrizes(w)[q]; h1 = float(((M[:, 2, :3] * c.grv.C[q]).sum(1) + M[:, 2, 3]).mean())
+            if h1 > .62 * h0: falha(5, c.ini + (c.filme(e["t"]) or 0), f"prédio mandado cair em {e['t']:.1f} s (relógio da cena) ainda está de pé {w - e['t']:.1f} s depois: use c.derruba(k, t, None, 1.0) ou bata mais forte antes")
         for w, a in c.atravessados():
             if c.filme(w) is not None: falha(3, c.ini + c.filme(w), f"{a.nome} atravessa uma parede inteira: use c.entra(...), c.sai(...) ou c.atravessa(...)")
         for g in c.golpes:   # hitbox: o golpe encosta mesmo na parte certa?
@@ -73,6 +79,6 @@ def confere_video(arq, f=None, avisa=print):
     for i in range(len(dl)):
         for sg in (1, -1):
             if ((dl[i] * sg > .10) & esc_[i]).mean() > .25 and not (cortes and perto((i + 1) / 24, cortes, .03)) and (not ev or ev[-1][1] != sg): ev.append((i / 24, sg))
-    cl = [t for t, sg in ev if sg > 0]; muitos = sorted({round(t, 1) for t in cl if sum(t <= q < t + 1 for q in cl) > 3}); avisa(f"  clarões: {len(cl)} no vídeo, no máximo {max([sum(t <= q < t + 1 for q in cl) for t in cl] or [0])} por segundo" + (f". PASSA DO SEGURO (3 por segundo) em {muitos[:6]}: tire impactos ou use f.clarao_max" if muitos else " (seguro)"))
+    cl = [t for t, sg in ev if sg > 0]; muitos = sorted({round(t, 1) for t in cl if sum(t <= q < t + 1 for q in cl) > 3}); avisa(f"  clarões: {len(cl)} no vídeo, no máximo {max([sum(t <= q < t + 1 for q in cl) for t in cl] or [0])} por segundo" + (f". PASSA DO SEGURO (3 por segundo) em {muitos[:6]}: espace os golpes, baixe a `forca` ou troque clarão por onda" if muitos else " (seguro)"))
     m = b.mean((1, 2)); preto = [round(i / 24, 1) for i in range(12, n - 14) if m[i] < 5][:6]; r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr; lu, pk = re.findall(r"I:\s+(-?[\d.]+) LUFS", r), re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)
     avisa(f"  vídeo: {n} quadros ({n / 24:.1f} s), volume {lu[-1] if lu else '?'} LUFS, pico {pk[-1] if pk else '?'} dB"); avisa(f"  piscadas: {pisca[:12] or 'nenhuma'}\n  pulos fora de corte: {pula[:12] or 'nenhum'}\n  congelado: {cong or 'nunca'}\n  preto no meio: {preto or 'nunca'}"); return dict(pisca=pisca, pula=pula, congelado=cong, preto=preto, claroes=muitos)

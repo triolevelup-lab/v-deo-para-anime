@@ -445,7 +445,7 @@ class Cena(MU.Cenario):
         if k not in s._cx:
             lo, hi = getattr(F, "lo", np.zeros((0, 3))), getattr(F, "hi", np.zeros((0, 3))); ok = np.ones(len(lo), bool); ok[[d["i"] for d in F.portas]] = False; mi = np.zeros(len(lo), bool)
             if len(lo): ms = np.array([bool(F.solta[e]) for e in F.est]); mi = ms & ((hi - lo).max(1) < 2.3); c0 = (lo + hi) / 2
-            if s.grv is not None and len(lo): M = s.grv.matrizes(t); c, h = (lo + hi) / 2, (hi - lo) / 2; c = np.einsum("nij,nj->ni", M[:, :, :3], c) + M[:, :, 3]; h = np.einsum("nij,nj->ni", np.abs(M[:, :, :3]), h); ok &= s.grv.visivel(t); lo, hi = c - h, c + h; d0 = np.sort(F.hi - F.lo, axis=1); mi |= (np.linalg.norm(c - c0, axis=1) > .15) & ((d0[:, 2] < 1.9) | (d0[:, 1] < .55) & (d0[:, 2] < 4.5))
+            if s.grv is not None and len(lo): M = s.grv.matrizes(t); c, h = (lo + hi) / 2, (hi - lo) / 2; c = np.einsum("nij,nj->ni", M[:, :, :3], c) + M[:, :, 3]; h = np.einsum("nij,nj->ni", np.abs(M[:, :, :3]), h); ok &= s.grv.visivel(t); lo, hi = c - h, c + h; d0 = np.sort(F.hi - F.lo, axis=1); mi |= (np.linalg.norm(c - c0, axis=1) > .15) & ((d0[:, 2] < 2.6) | (d0[:, 1] < .55) & (d0[:, 2] < 4.5))
             s._cx[k] = (lo[ok], hi[ok], np.where(ok)[0], mi[ok])
         lo, hi, i, mi = s._cx[k]; return (lo[~mi], hi[~mi]) if fixas else (lo, hi)
     def _limpa(s, p):

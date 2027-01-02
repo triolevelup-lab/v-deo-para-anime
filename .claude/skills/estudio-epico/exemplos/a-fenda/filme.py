@@ -42,7 +42,7 @@ c.plano(c.cam.fixa((-3.5, -2.6, 1.5), lambda u: (PT + [0, 0, .8]), 56), ate=ab +
 c.plano(c.cam.fixa((3.0, -1.3, .45), lambda u: m.peito(u) + [0, 0, .1], 50), ate=a3 + 1.45); c.plano(c.cam.rosto(m, -20, chega=.12), ate=a4 + .12); c.plano(c.cam.rosto(r, 18, chega=.15), ate=a5 + .25)
 c.plano(c.cam.dois(r, m, gira=16), ate=b + .5, lento=(b - .04, b + .12, .25)); c.plano(c.cam.rosto(m, 24), ate=a6 + .1)
 c.plano(c.cam.fixa((1.6, -5.4, .9), lambda u: (r.peito(u) + m.peito(u)) / 2 if u < h else r.peito(u), 58), ate=h + .42, lento=(h - .05, h + .10, .15))
-c.plano(c.cam.rosto(n, -15, chega=.2), de=h + .28, ate=a7 + .1); c.plano(c.cam.dentro(r, 30, 3.4, 66), de=h + .30, ate=h + 1.25, lento=(h + .34, h + .6, .35))
+c.plano(c.cam.rosto(n, -32, chega=.2), de=h + .28, ate=a7 + .1); c.plano(c.cam.dentro(r, 30, 3.4, 66), de=h + .30, ate=h + 1.25, lento=(h + .34, h + .6, .35))
 c.plano(c.cam.dois(n, m, gira=-20), de=a7 + .05, ate=k + .45, lento=(k - .03, k + .1, .2)); c.plano(c.cam.dois(m, n, alt=1.2), ate=k + 1.9, lento=(k + 1.62, k + 1.74, .25))
 c.plano(c.cam.dentro(r, 20, 1.9, 42), de=g - .5, ate=a8 + .1); c.plano(c.cam.fixa((-5.6, -5.2, 1.0), lambda u: r.peito(u), 58), ate=pz + .35, lento=(so + .15, so + .42, .3))
 c.plano(c.cam.corpo(r, 35, alt=-8, gira=18, folga=1.7), ate=e + .55); c.plano(c.cam.fixa((2.1, -1.9, .75), lambda u: r.peito(u) + [.2, 0, .1], 52), ate=x + .32); c.plano(c.cam.fixa((-3.0, -7.0, 1.3), lambda u: (9.5, 9, 4.5), 62), ate=x + .95, lento=(x + .70, x + .85, .35))

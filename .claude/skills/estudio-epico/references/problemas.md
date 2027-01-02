@@ -11,7 +11,7 @@
 | ator flutuando | veio de um `voa`, `arremessado(..., depois="flutua")` ou destino com z. Mande `(x, y, 0)` |
 | rosto escuro | câmera no norte: passe para o sul, mude `ang` de sinal ou o clima |
 | câmera dentro da parede | `c.cam.dentro(a)`, ou `fixa` mais perto |
-| prédio não cai | dê força: `derruba(k, t, lado, parte=.9)`; quebra pequena não derruba estrutura boa, como na vida |
+| prédio não cai | só golpe não derruba estrutura boa, como na vida: mande `c.derruba(k, t, lado)`. O bloco que assentar inteiro vai perdendo o andar de baixo até virar monte; `conferir` acusa se algum ficar de pé |
 | "física: 12 de 40 s" andando devagar | é normal em destruição grande: fica guardada e só refaz se a ação mudar. Enquanto ajusta câmera, `quadros --sem-fisica` |
 | "O Sculta recusou o modelo" | leia a linha citada; erro comum é lista vazia em `add`, ou chamar de x uma variável de laço usada também como eixo |
 | não baixa o Sculta | libere registry.npmjs.org e instale o Node. Sem ele, os modelos prontos continuam funcionando |

@@ -15,6 +15,12 @@ def _dobra(d, polo, s):
     """Base do braço no osso: X = contra a ponta (E) ou a favor (D); Y = lado que dobra."""
     x = d * s; y = -polo; y = y - x * (x @ y); y = norm(y); return np.stack([x, y, cruz(x, y)], 1)
 R_ = math.radians
+_PARADOS = ("parado", "neutro", "espera", "atento", "impaciente"); _POST = {}
+def _postura(c):
+    """Vício de postura de quem foi filmado parado (cabeça caída, quadril para a frente, rosto virado): tira a média e deixa só o balanço."""
+    if id(c) not in _POST:
+        m = np.mean([c.pose(u, exagero=1.1) for u in np.linspace(0, c.dur, 30, endpoint=False)], 0); d = np.zeros_like(m); q, t, h = S["q"], S["t"], S["c"]; d[q] = m[q] * (.5, .85, 0); d[t] = (m[t][0] - lim(m[t][0], -3, .5), 0, m[t][2] * .4); d[h] = (m[h][0] - lim(m[h][0], -4, 3), m[h][1] * .6, m[h][2] - lim(m[h][2], -9, 9)); _POST[id(c)] = d
+    return _POST[id(c)]
 def resolve(md, X, pos, g, esc, olha=None, peso=1.0, mira=None, cabelo=None):
     """Pose -> (R (NO,3,3), p (NO,3)) no mundo. olha: ponto para a cabeça; mira: {osso: (ponto, peso)} puxa mão ou pé para um ponto do mundo."""
     B0 = md.P; BY = getattr(md, "by", (.088, -.05)); CLAV = getattr(md, "boneco", False); L, La = md.coxa + md.canela, md.bra + md.ante; x = lambda n: X[S[n]]; E = lambda n: euler(*[R_(a) for a in x(n)]); R = np.empty((NO, 3, 3)); p = np.empty((NO, 3)); H = rz(g); B = H @ E("corpo"); P0 = np.asarray(pos, float) / esc; ar = lim(float(x("ar")[0])); pq = P0 + H @ (np.array([0, 0, md.z_quadril]) + x("q") * L); piv = P0 + H @ (np.array([0, 0, md.z_quadril]) + x("q") * L * ar); pes = {}
@@ -94,7 +100,7 @@ class Ator:
         k = s.esc ** .5; u = t / k + s.s
         if callable(nome): return nome(t)
         if s.real and nome in CL.BASES:
-            b = CL.BASES[nome]; c = CL.banco()[b if isinstance(b, str) else b[int(s.s / 3.7) % len(b)]]; f = min(.6, c.dur * .25); x = (t + s.s) / k % (c.dur - f); return c.pose(x, exagero=1.1) if x >= f else mix(c.pose(x + c.dur - f, exagero=1.1), c.pose(x, exagero=1.1), suave(0, f, x))   # emenda o fim no começo, sem tranco
+            b = CL.BASES[nome]; c = CL.banco()[b if isinstance(b, str) else b[int(s.s / 3.7) % len(b)]]; f = min(.6, c.dur * .25); x = (t + s.s) / k % (c.dur - f); X = c.pose(x, exagero=1.1) if x >= f else mix(c.pose(x + c.dur - f, exagero=1.1), c.pose(x, exagero=1.1), suave(0, f, x)); return X - _postura(c) if nome in _PARADOS else X   # emenda o fim no começo, sem tranco
         q = math.sin(u * 2 * PI * .27); X = POSES[{"parado": "neutro", "luta": "guarda", "vilao": "guarda_vilao", "flutuar": "flutua", "voar": "voo"}.get(nome, nome)].copy(); am = 1.0 if nome != "deitado" else .3
         if nome in ("luta", "guarda"): b = math.sin(u * 2 * PI * 1.55); X[S["q"]] += (.012 * math.sin(u * 4.8), .008 * b, .016 * b); X[S["t"]] += (1.2 * b, 0, 1.5 * math.sin(u * 2.1)); X[S["me"]] += (.01 * math.sin(u * 3.1), .012 * b, .022 * math.sin(u * 9.7 + 1)); X[S["md"]] += (0, .01 * b, .02 * math.sin(u * 9.7)); return X
         if nome in ("cansado",): q = math.sin(u * 2 * PI * .9); X[S["t"]] += (5 * q, 0, 0); X[S["oe"]] += (.5 * q, 0); X[S["od"]] += (.5 * q, 0); return X
@@ -118,15 +124,22 @@ class Ator:
             x = lim((t - s.t_pes) * s.hz_pes, 0, len(s.pes_) - 1.001); i = int(x); q = s.pes_[i] + (s.pes_[i + 1] - s.pes_[i]) * (x - i)
             if np.abs(q).max() > 1e-4: L = s.esc * (s.md.coxa + s.md.canela); H = rz(-s.giro(t)); X = X.copy(); X[S["fe"]] += H @ q[:3] / L; X[S["fd"]] += H @ q[3:6] / L; X[S["q"]] += (0, 0, q[6] / L)
         return X
+    def _solto(s, t):
+        """Parado e sem ninguém para olhar: olha para a frente, com a cabeça passeando de leve. Devolve (ponto, peso)."""
+        i = max(k for k, b in enumerate(s.bases) if b[0] <= t); w = suave(0, 1, (t - s.bases[i][0]) / .3) if i else 1.0; ok = lambda n: n in ("parado", "neutro", "espera", "atento", "impaciente")
+        w = mix(float(ok(s.bases[i - 1][1])) if i else 0.0, float(ok(s.bases[i][1])), w)
+        for t0, t1, f, fi, fo, parte in s.acoes:
+            if not parte and t0 - .25 < t < t1 + .35: w *= 1 - suave(t0 - .25, t0 + .05, t) * (1 - suave(t1, t1 + .35, t))
+        if w < .01: return None, 0.0
+        f = s.frente(t); u = t + s.s; return s.pos(t) + f * 5 + np.array([f[1], -f[0], 0]) * 1.3 * ruido1(u * .33, 11) + [0, 0, s.h * .93 + .35 * ruido1(u * .27, 12)], .74 * w
     def _olha(s, t):
         r = (None, 0.0); ant = None
         for t0, a, fd in s.olhos:
             if t0 <= t: ant, r = r, (a, suave(0, 1, (t - t0) / fd), fd)
         def pt(a): return None if a is None else a.osso("cabeca", t, simples=True) + np.array([0, 0, .08]) if isinstance(a, Ator) else np.asarray(a(t) if callable(a) else a, float)
-        if r[1] == 0 and ant is None: return None, 0
-        A, B_ = pt(ant[0]) if ant and ant[0] is not None else None, pt(r[0]); w = r[1]
-        if B_ is None: return (A, 1 - w) if A is not None and w < 1 else (None, 0)
-        return (B_, w) if A is None else (mix(A, B_, w), 1.0)
+        q = lambda a: (pt(a), 1.0) if a is not None else s._solto(t); (A, wa), (B_, wb) = q(ant[0]) if ant else (None, 0.0), q(r[0]); w = r[1]
+        if A is None and B_ is None: return None, 0
+        return (A if B_ is None else B_ if A is None else mix(A, B_, w)), mix(wa, wb, w)
     def esqueleto(s, t, simples=False):
         k = (round(t, 5), simples)
         if k in s.rt: return s.rt[k]

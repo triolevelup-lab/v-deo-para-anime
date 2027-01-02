@@ -151,7 +151,7 @@ class Cenario:
             q = P[(a >= -PI + k * PI / 4) & (a < -PI + (k + 1) * PI / 4)]
             if len(q): s.fixo(NA.capim(q, g, alt, c1, c2, 5, .12))
         if flor:
-            for k in range(6): o = NA.pontos(g, 1, ate * .8, 2)[0]; Q = o + np.c_[g.normal(0, 1.8, (flor // 6, 2)), np.zeros(flor // 6)]; Q[:, 2] = [s.altura(x, y) for x, y, _ in Q]; s.fixo(NA.flores(Q, g, cores or ("#ffffff", "#ffd23a", "#ff7a9a", "#b87aff")))
+            for k in range(6): o = NA.pontos(g, 1, ate * .8, 2)[0]; Q = o + np.c_[g.normal(0, 1.8, (flor // 6, 2)), np.zeros(flor // 6)]; Q = Q[np.abs(Q[:, 1]) > s.trilha]; Q[:, 2] = [s.altura(x, y) for x, y, _ in Q]; len(Q) and s.fixo(NA.flores(Q, g, cores or ("#ffffff", "#ffd23a", "#ff7a9a", "#b87aff")))
     def campo(s, arvores=26, c="#6ea552", flores=True, morros=True, tipo="verde"):
         """Campo aberto. tipo das árvores: verde, escura, cerejeira, outono, jacaranda."""
         s.natureza = True; g = rng("campo", s.sem)
