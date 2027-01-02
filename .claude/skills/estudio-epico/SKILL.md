@@ -57,7 +57,7 @@ $E pagina estudio/<filme>            # estudio.html: filme, mesa de som, planos 
 Mande o MP4 e a **página do estúdio** (como artefato privado, se houver ferramenta para isso; senão o arquivo). Explique: "assista, mexa nos volumes, escreva o que quer mudar em cada plano, aperte Copiar pedidos e cole aqui". Nunca mostre vídeo sem som.
 
 ### 7. Filme
-Diga quanto vai demorar: o comando mostra a estimativa nos primeiros trechos. Sem placa de vídeo, conte perto de 20 a 30 minutos por minuto de filme em 1080x1920.
+Diga quanto vai demorar: o comando mostra a estimativa nos primeiros trechos. Sem placa de vídeo, conte perto de 30 a 40 minutos por minuto de filme em 1080x1920.
 ```
 $E filme estudio/<filme> --tempo-max 540
 ```

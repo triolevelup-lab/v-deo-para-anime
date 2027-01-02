@@ -103,14 +103,17 @@ class Tela:
                 if i == 0 or not hasattr(s, "L1"): s.L1 = s._sombra(1, sj, cam.p + cam.R[:, 1] * 45, 85.0)
             s.fg.use(); s.fg.clear(0, 0, 0, 0, depth=1.0); c.disable(c.BLEND); c.enable(c.DEPTH_TEST); s._tex(s.pm, uOssos=s.ossos, uOssos2=s.ossos2 or s.ossos, uRuido=s.ruido, uImg=s.img, uBon=s.bon); s._u(s.pm, uVP=VP.T, uCam=tuple(cam.p), uSolM=tuple(sol), uVento=s.vento_, uT=rel, uCrat=cr, uNCrat=nc, uNoite=clima.get("noite", 0.0), uMolhado=clima.get("molhado", 0.0), uSub=i, uNSub=n)
             tf = math.tan(math.radians(cam.fov) / 2); cone = math.hypot(tf, tf * cam.asp)
-            for l in s.lotes:
+            V_ = []
+            for l in s.lotes:   # de perto para longe: o que fica escondido atrás nem chega a ser pintado
                 if not l["vis"]: continue
                 if not l["movel"]:
                     d = l["c"] - cam.p; z = float(d @ cam.R[:, 1])
                     if z < -l["r"] or math.sqrt(max(0., float(d @ d) - z * z)) > max(z, 0) * cone + l["r"] * math.sqrt(1 + cone * cone): continue
-                l["va"].render()
+                    V_.append((math.sqrt(float(d @ d)) + (l["r"] if l["r"] > 9 else 0), len(V_), l))
+                else: V_.append((0.0, len(V_), l))
+            for _, _, l in sorted(V_, key=lambda q: q[:2]): l["va"].render()
             c.disable(c.DEPTH_TEST); c.blend_func = c.ONE, c.ONE; (s.f1 if n > 1 else s.fa).use(); LP = np.array([x[:4] for x in lz] or [[0] * 4], float)[:16]; LC = np.array([[*x[4:7], 0] for x in lz] or [[0] * 4], float)[:16]; inv = np.linalg.inv(VP)
-            s._tex(s.pl, tA=s.A, tN=s.N, tE=s.E, tX=s.X, tD=s.D, tS0=s.S[0][0], tS1=s.S[1][0], uRuido=s.ruido); s._u(s.pl, uInv=inv.T, uVP=VP.T, uL0=s.L0.T, uL1=s.L1.T, uCam=tuple(cam.p), uT=rel, uRes=(W, H), uLP=LP, uLC=LC, uNL=min(16, len(lz)), uSub=i, uPeso=1.0, **K); s.q[s.pl].render()
+            s._tex(s.pl, tA=s.A, tN=s.N, tE=s.E, tX=s.X, tD=s.D, tS0=s.S[0][0], tS1=s.S[1][0], uRuido=s.ruido); s._u(s.pl, uInv=inv.T, uVP=VP.T, uL0=s.L0.T, uL1=s.L1.T, uCam=tuple(cam.p), uT=rel, uRes=(W, H), uLP=LP, uLC=LC, uNL=min(16, len(lz)), uSub=i, uNSub=n, uPeso=1.0, **K); s.q[s.pl].render()
             if n > 1:
                 for md, fb, tx_ in ((0, s.fv1, dict(tV=s.V)), (1, s.fv2, dict(tM=s.v1)), (2, s.fa, dict(tC=s.t1, tV=s.V, tD=s.D, tM=s.v2))):
                     fb.use(); (c.enable(c.BLEND) if md == 2 else None); s._tex(s.pr, **tx_, uRuido=s.ruido); s._u(s.pr, uModo=md, uRes=(W, H), uPeso=1.0 / n, uSub=i); s.q[s.pr].render()

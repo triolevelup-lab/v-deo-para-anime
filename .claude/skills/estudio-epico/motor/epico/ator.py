@@ -471,7 +471,7 @@ class Ator:
         CA, CB = (np.stack([Ps[:, O[q[k]]] for q in caps], 1) * s.esc for k in (0, 1)); r = np.array([(q[2] * (s.md.k["tronco"] if q[2] > .1 else s.md.k["perna"]) + .012) * s.esc for q in caps])
         for c in s.corr_rt:
             Q = np.array(c["P"], float); pi = c["pai"]; Rep = (Ps[:, pi][:, None, None] + np.einsum("abk,njk->nabj", Q - B0[pi], Rs[:, pi])) * s.esc; leve = bool(c.get("leve")); rig = 38.0 if leve else 9.0 if c["nome"] != "saia" else 60.0
-            s.sim[c["nome"]] = _panos(Rep, Ws, CA, CB, r, np.linalg.norm(np.diff(Q, axis=0), axis=2) * s.esc, np.linalg.norm(np.roll(Q, -1, 1) - Q, axis=2) * s.esc, float(hz), 2, s.c.chao + .015, leve, rig, bool(c["fechado"]), G)
+            s.sim[c["nome"]] = _panos(Rep, Ws, CA, CB, r, np.linalg.norm(np.diff(Q, axis=0), axis=2) * s.esc, np.linalg.norm(np.roll(Q, -1, 1) - Q, axis=2) * s.esc, float(hz), 2, s.c.chao + .015, leve, rig, bool(c["fechado"]), G, Ps[:, pi] * s.esc + Rs[:, pi, :, 2] * (Q[0, :, 2].max() - B0[pi][2]) * s.esc, Rs[:, pi, :, 2].copy(), {"capa": .05 * s.esc, "saia": .0}.get(c["nome"], 1e9))   # teto: capa e saia enchem para trás, nunca viram por cima da cabeça
         if s.P.boneco and len(s.P.js):
             k = s.P; nb = NO + NX; RB, PB = np.zeros((n, nb, 3, 3)), np.zeros((n, nb, 3)); RB[:, :NO], PB[:, :NO] = Rs, Ps * s.esc
             for i in range(n):
@@ -532,7 +532,7 @@ class Ator:
         if boca is not None: q = boca[0]; r["ab"] = max(min(r["ab"], .1) if q < .02 else r["ab"] * .3, q); r["lar"] = mix(r["lar"], boca[1], .6); r["bico"] = boca[2]; r["dentes"] *= .45; r["sob"] += .18 * q; r["arco"] = r["arco"] if q < .02 else r["arco"]
         return r
 @njit(cache=True, fastmath=True)
-def _panos(Rep, W, CA, CB, r, L, La, hz, sub, piso, leve, rig, fechado, G):
+def _panos(Rep, W, CA, CB, r, L, La, hz, sub, piso, leve, rig, fechado, G, TQ, TU, teto):
     n, nf, nc, _ = Rep.shape; out = np.zeros((n, nf, nc, 3), np.float32); X = Rep[0].copy(); V = np.zeros((nf, nc, 3)); h = 1 / hz / sub; atr = .10 if nc == 2 else .05; dobra = 90.0 if nc == 2 else 30.0; ar = 1.7 if leve else 6.5 if nc == 2 else 3.0; fim_ = .25 if leve else .35; d = np.zeros(3); E = np.zeros((nf, nc, 3))
     for i in range(n):
         for q in range(sub):
@@ -565,6 +565,13 @@ def _panos(Rep, W, CA, CB, r, L, La, hz, sub, piso, leve, rig, fechado, G):
                             for e in range(3): E[f, c, e] = d[e] * g
                         for c in range(nc):
                             for e in range(3): X[f, c, e] += E[f, c, e] - E[f, (c - 1) % nc, e]
+                if teto < 1e8:
+                    for f in range(1, nf):
+                        for c in range(nc):
+                            g = -teto
+                            for e in range(3): g += (X[f, c, e] - TQ[a, e] * (1 - u) - TQ[i, e] * u) * TU[i, e]
+                            if g > 0:
+                                for e in range(3): X[f, c, e] -= g * TU[i, e]
                 for z in range(len(r)):
                     ax, ay, az = (CA[a, z, 0] * (1 - u) + CA[i, z, 0] * u, CA[a, z, 1] * (1 - u) + CA[i, z, 1] * u, CA[a, z, 2] * (1 - u) + CA[i, z, 2] * u); bx, by, bz = (CB[a, z, 0] * (1 - u) + CB[i, z, 0] * u - ax, CB[a, z, 1] * (1 - u) + CB[i, z, 1] * u - ay, CB[a, z, 2] * (1 - u) + CB[i, z, 2] * u - az); bb = bx * bx + by * by + bz * bz + 1e-9
                     for f in range(1, nf):

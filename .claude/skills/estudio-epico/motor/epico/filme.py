@@ -363,7 +363,10 @@ class Cena(MU.Cenario):
             if not s.grv:   # sem física: as portas ganham osso próprio, o resto fica parado
                 for d in F.portas: d["osso"] = s.nb; P[d["i"]].b[:, 0] = s.nb; s.nb += 1; L.append((P[d["i"]], True))
                 P = [m for i, m in enumerate(P) if i not in pt]
-            if s.grv: L.append((junta(P), True))
+            s.cachos = []
+            if s.grv:   # em blocos de um cômodo: a câmera desenha só os que enxerga, mesmo depois que voam
+                C_ = np.array([q.mean(0) for q in F.pts]); s.raio_p = np.array([np.linalg.norm(q - c_, axis=1).max() for q, c_ in zip(F.pts, C_)]) + .45; ch = np.c_[est, np.floor(C_ / (5.5, 5.5, 5.0))].astype(int); _, gr = np.unique(ch, axis=0, return_inverse=True); gr = np.ravel(gr)
+                for k in range(gr.max() + 1): q = np.where(gr == k)[0]; s.cachos.append((len(L), q)); L.append((junta([P[i] for i in q]), True))
             else: L += [(junta([P[i] for i in range(a, min(a + 300, len(P)))]), False) for a in range(0, len(P), 300)]
         L += [(m, False) for m in s.fixos]; lay = 0; s.folhas_, s.fk = [], {}
         for a in s.atores:
@@ -502,9 +505,17 @@ class Cena(MU.Cenario):
         T = min(T, 1.6) * p.k.get("treme", 1.0)
         if T > .01: k = tf * 15; D = min(dist(C.p, C.alvo), 14); j = np.array([ruido1(k, 1), ruido1(k, 2), ruido1(k, 3)]); from .tela import Cam as K_; fv = C.fov; C = K_(C.p + j * .035 * T, C.alvo + C.R[:, 0] * ruido1(k, 4) * .030 * T * D ** .9 + C.R[:, 2] * ruido1(k, 5) * .036 * T * D ** .9, fv, 0.0); C.R = C.R @ ry(.018 * T * ruido1(k * .8, 6))
         return C
+    def _enxuga(s, T, w):
+        """Onde está agora cada bloco de prédio e entulho: o que ficou fora do quadro não é desenhado."""
+        if not s.grv or not getattr(s, "cachos", None): return
+        M = s.grv.matrizes(w); P = np.einsum("nab,nb->na", M[:, :, :3], s.grv.C.astype(float)) + M[:, :, 3]; vi = s.grv.visivel(w); r = s.raio_p[:, None]; lo, hi = P - r, P + r
+        for k, q in s.cachos:
+            l = s.lotes[k]; q = q[vi[q]]; l["vis"] = len(q) > 0; l["movel"] = False
+            if len(q): a, b = lo[q].min(0), hi[q].max(0); l["c"] = (a + b) / 2; l["r"] = float(np.linalg.norm(b - a) / 2) + .5
     def desenha(s, T, tf, q=0, sub=None, limpo=False):
         """Um quadro da cena em tf (segundos de filme desde o começo da cena)."""
         p = s._p(tf); tl = lim(tf - p.f0, 0, p.dur); w = p.mundo(tl); esc = getattr(p.cam, "esconde", None); cam = s.camera(p, tl); cam.asp = T.W / T.H; cl = dict(s.clima_em(w)); ff = s.f.fps
+        s._enxuga(T, w)
         for a in s.atores:
             if not a.visivel(w): continue
             c = a.cabeca(w); X = cam.tela(c)
@@ -534,7 +545,7 @@ class Cena(MU.Cenario):
         if fo is False: fo = None
         if fo is not None: P_ = fo.cabeca(w) if isinstance(fo, Ator) else fo(w) if callable(fo) else pos3(fo); Df = float((P_ - cam.p) @ cam.R[:, 1]); fo = (Df, ff_ * p.k.get("desfoque", 1.0))
         n = sub or T.sub
-        if n >= 4: n = int(lim(math.ceil(s._mexe(p, tl, .5 / ff, T) / (7 * T.H / 1920)), n, 3 * n))   # gesto rápido ganha mais poses no borrão: vira risco liso, não leque
+        if n >= 4: n = int(lim(math.ceil(s._mexe(p, tl, .5 / ff, T) / (11 * T.H / 1920)), n, 2 * n))   # gesto rápido ganha mais poses no borrão: vira risco liso, não leque
         return T.quadro(tl, estado, cl, fx, e, q=q, abertura=.5 / ff, foco=fo, sub=n, rel=w)
     def _mexe(s, p, tl, ab, T):
         """Quantos pixels o que mais corre na tela anda enquanto o obturador está aberto."""
